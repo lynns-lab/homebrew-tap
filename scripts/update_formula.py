@@ -11,7 +11,7 @@ import sys
 from urllib.parse import quote, urlsplit
 from urllib.request import urlopen
 
-from approved_bottles import CandidateError, GitHub
+from approved_bottles import CandidateError, GitHub, XCODE_ARCHIVE, upstream_signed_recipe
 
 SOURCE = "lynnswap/XcodeMCPKit"
 FORMULA = "Formula/xcode-mcpkit.rb"
@@ -25,13 +25,14 @@ TOOLS = {SOURCE: "xcode-mcpkit", BINARY_SOURCE: "custom-xcode-build-service"}
 def published_binary(source, tag, sha=None):
     item = source.api("releases/tags/" + quote(tag, safe=""))
     if item["draft"] or item["prerelease"] or item["tag_name"] != tag:
-        raise CandidateError("The custom build service binary release must be public and stable.")
+        raise CandidateError("The binary release must be public and stable.")
     if sha is not None and item["target_commitish"] != sha:
         raise CandidateError("The published binary release differs from the approved commit.")
     assets = {asset["name"]: asset for asset in item["assets"]}
-    for name in (BINARY_ARCHIVE, "custom-xcode-build-service.rb"):
+    archive = XCODE_ARCHIVE if source.repository == SOURCE else BINARY_ARCHIVE
+    for name in (archive, TOOLS[source.repository] + ".rb"):
         asset = assets.get(name, {})
-        expected_url = f"https://github.com/{BINARY_SOURCE}/releases/download/{tag}/{name}"
+        expected_url = f"https://github.com/{source.repository}/releases/download/{tag}/{name}"
         if (asset.get("state") != "uploaded" or asset.get("browser_download_url") != expected_url
                 or not re.fullmatch(r"sha256:[0-9a-f]{64}", asset.get("digest") or "")):
             raise CandidateError(f"The binary release has no complete, verifiable asset: {name}")
@@ -72,11 +73,6 @@ def prepared_formula(source, tag, sha, source_digest, formula_digest):
             if actual != value:
                 raise CandidateError(f"The downloaded Formula's {field} differs from the requested binary archive.")
         return formula
-    url = f"https://github.com/{SOURCE}/archive/refs/tags/{tag}.tar.gz"
-    with urlopen(url, timeout=60) as response:
-        digest = hashlib.file_digest(response, "sha256").hexdigest()
-    if digest != source_digest:
-        raise CandidateError("The public source archive differs from the prepared archive.")
     entry = source.api(f"contents/Homebrew/xcode-mcpkit.rb.in?ref={sha}")
     template = base64.b64decode(entry["content"]).decode("utf-8")
     formula = (template.replace("__EXPLICIT_VERSION__\n", "")
@@ -84,6 +80,21 @@ def prepared_formula(source, tag, sha, source_digest, formula_digest):
                .replace("__REPOSITORY__", SOURCE).replace("__SHA256__", source_digest))
     if hashlib.sha256(formula.encode()).hexdigest() != formula_digest:
         raise CandidateError("The source recipe differs from the approved Formula.")
+    if upstream_signed_recipe(formula):
+        _, assets = published_binary(source, tag, sha)
+        archive = assets[XCODE_ARCHIVE]
+        if (archive["digest"] != "sha256:" + source_digest
+                or assets["xcode-mcpkit.rb"]["digest"] != "sha256:" + formula_digest
+                or f'  url "{archive["browser_download_url"]}"' not in formula.splitlines()
+                or f'  sha256 "{source_digest}"' not in formula.splitlines()):
+            raise CandidateError("The signed XcodeMCPKit archive or Formula differs from the release.")
+    else:
+        # Source recipes for outstanding drafts predate upstream signing.
+        url = f"https://github.com/{SOURCE}/archive/refs/tags/{tag}.tar.gz"
+        with urlopen(url, timeout=60) as response:
+            digest = hashlib.file_digest(response, "sha256").hexdigest()
+        if digest != source_digest:
+            raise CandidateError("The public source archive differs from the prepared archive.")
     return formula
 
 

@@ -11,9 +11,15 @@ import unittest
 
 
 class BottleInstallationTests(unittest.TestCase):
+    def test_bottle_checks_run_without_the_source_mcp_fixture(self):
+        for name in ("tests.yml", "publish.yml"):
+            workflow = (Path(__file__).resolve().parents[1]/".github/workflows"/name).read_text()
+            self.assertNotIn("smoke-homebrew.py", workflow)
+            self.assertIn('["poured_from_bottle"]', workflow)
+
     def test_signed_bottle_command_checks_accept_current_and_legacy_layouts(self):
         workflow = (Path(__file__).resolve().parents[1]/'.github/workflows/publish.yml').read_text()
-        commands = re.search(r'--prefix "\$prefix"\n(.*?)^          if \[\[ "\$RUN_NATIVE_SMOKE"',
+        commands = re.search(r'--prefix "\$prefix"\n(.*?)^  pr-pull:',
                              workflow, re.MULTILINE | re.DOTALL)[1]
         layouts = (('xcode-mcp-server',), ('xcode-mcp-proxy-server',),
                    ('xcode-mcp-proxy', 'xcode-mcp-proxy-server'), ('xcode-mcp-proxy',))

@@ -141,6 +141,10 @@ case "${formula}" in
     server=xcode-mcp-server
     # Formulae through v0.27.x install the server as xcode-mcp-proxy-server.
     if [[ ! -e "${opt}/bin/${server}" ]] && [[ -e "${opt}/bin/xcode-mcp-proxy-server" ]]; then server=xcode-mcp-proxy-server; fi
+    if [[ "${server}" = xcode-mcp-proxy-server && ( -e "${bindir}/xcode-mcp-server" || -L "${bindir}/xcode-mcp-server" ) ]]
+    then
+      fail "This keg cannot replace the native host beside xcode-mcp-server. Update Homebrew and retry when the renamed server is available. Standalone files are unchanged."
+    fi
     verify_command "${opt}/bin/${server}" --version
     [[ -d "${opt}/libexec/XcodeMCPNativeHost.app" ]] || fail 'Homebrew native host is missing. Standalone entry points are unchanged.'
     names=("${server}" XcodeMCPNativeHost.app)

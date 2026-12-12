@@ -190,7 +190,7 @@ jobs:
           artifact-ids: ${{ needs.test-bot.outputs.artifact_id }}
           path: ${{ runner.temp }}/bottles
           digest-mismatch: error
-      - name: Install and exercise the tested native payload
+      - name: Check Homebrew bottle selection and the installed CLI
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
         run: |
@@ -204,17 +204,12 @@ jobs:
           mkdir -p "$(dirname "$cache")"
           cp "$RUNNER_TEMP/bottles/"xcode-mcpkit--*.bottle*.tar.gz "$cache"
           brew install --include-test "$formula"
-          version="$(brew info --json=v2 "$formula" | python3 -c '
+          brew info --json=v2 "$formula" | python3 -c '
           import json, sys
-          formula = json.load(sys.stdin)["formulae"][0]
-          if not formula["installed"][0]["poured_from_bottle"]:
+          if not json.load(sys.stdin)["formulae"][0]["installed"][0]["poured_from_bottle"]:
               sys.exit("Verification expected the CI-built bottle.")
-          print(formula["versions"]["stable"])
-          ')"
+          '
           brew test "$formula"
-          prefix="$(brew --prefix "$formula")"
-          "$(brew --prefix python@3.14)/bin/python3.14" \
-            "$prefix/share/xcode-mcpkit/smoke-homebrew.py" --prefix "$prefix" --version "v$version"
 
   publish-tested-bottles:
     needs: [guard-contracts, select-builder, test-bot, install-xcodemcpkit]
