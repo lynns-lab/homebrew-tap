@@ -361,10 +361,14 @@ def main():
     sign.add_argument('--output', type=Path, required=True)
     sign.add_argument('--identity', help='Local keychain identity for manual verification')
     sign.add_argument('--notary-key', type=Path, help='Existing local API key; never copied')
+    commands.add_parser('verify-bottle').add_argument('--input', type=Path, required=True)
     verify = commands.add_parser('verify-install')
     verify.add_argument('--prefix', type=Path, required=True)
     args = parser.parse_args()
     try:
+        if args.command == 'verify-bottle':
+            bottle_entries(args.input)
+            return 0
         names = ['APPLE_TEAM_ID']
         if args.command == 'sign':
             names += ['NOTARY_API_KEY_ID', 'NOTARY_API_ISSUER_ID']

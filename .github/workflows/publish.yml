@@ -192,6 +192,7 @@ jobs:
         env:
           HEAD_SHA: ${{ needs.validate.outputs.head_sha }}
         run: |
+          python3 "$RUNNER_TEMP/verify-signature.py" verify-bottle --input "$RUNNER_TEMP/bottles"
           formula=lynnswap/tap/xcode-mcpkit
           tap_root="$(brew --repository lynnswap/tap)"
           git -C "$tap_root" fetch origin "$HEAD_SHA"
