@@ -1,3 +1,4 @@
+import base64
 import contextlib
 import copy
 import io
@@ -34,11 +35,14 @@ class FakeGitHub:
                            "digest": "sha256:" + "c" * 64}]
         self.jobs = [dict(name=name,id=i,run_attempt=1,status="completed",conclusion="success")
                      for i,name in enumerate(["guard-contracts", "select-builder", "test-bot"])]
+        self.recipe = '  url "https://github.com/lynnswap/XcodeMCPKit/archive/refs/tags/v0.29.0.tar.gz"'
         self.calls = []
         self.associated = [dict(self.pull, number=3)]
 
     def api(self, path):
         self.calls.append(path)
+        if path == f"contents/Formula/xcode-mcpkit.rb?ref={SHA}":
+            return dict(content=base64.b64encode(self.recipe.encode()).decode())
         if path == "pulls/3":
             return copy.deepcopy(self.pull)
         if path == "actions/workflows/tests.yml":
@@ -65,7 +69,7 @@ class FakeGitHub:
 
 
 class ApprovedBottlesTests(unittest.TestCase):
-    def test_xcodemcpkit_publication_requires_the_installed_bottle_smoke_test(self):
+    def test_xcodemcpkit_publication_requires_the_installed_bottle_check(self):
         github = FakeGitHub()
         github.files = [dict(filename="Formula/xcode-mcpkit.rb", status="added")]
         github.run.update(event="workflow_dispatch", head_branch="main", status="in_progress", conclusion=None,
@@ -77,6 +81,11 @@ class ApprovedBottlesTests(unittest.TestCase):
         value = guard.candidate(github, 3, SHA, current_ci_run=100)
         self.assertEqual(value["ci_run_id"], 100)
         self.assertTrue(value["requires_signing"])
+        github.recipe = '  url "https://github.com/lynnswap/XcodeMCPKit/releases/download/v1.0.0/xcode-mcpkit-darwin-arm64.tar.gz"'
+        github.recipe = github.recipe.replace('"', "'") + " # upstream"
+        signed = guard.candidate(github, 3, SHA, current_ci_run=100)
+        self.assertTrue(signed["upstream_signed"])
+        self.assertFalse(signed["requires_signing"])
         github.jobs[-1]["conclusion"] = "failure"
         with self.assertRaisesRegex(guard.CandidateError, "checks must succeed"):
             guard.candidate(github, 3, SHA, current_ci_run=100)
@@ -165,7 +174,7 @@ class ApprovedBottlesTests(unittest.TestCase):
             "repository": github.repository, "pull_request": 3, "head_sha": SHA,
             "ci_run_id": 100, "ci_attempt": 1, "artifact_id": 7,
             "artifact_name": "bottles_macos-arm64_100_1", "artifact_digest": "sha256:" + "c" * 64,
-            "requires_signing": False,
+            "requires_signing": False, "upstream_signed": False,
         })
         guard.verify_approved(value, guard.fingerprint(value))
 

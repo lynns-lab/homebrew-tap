@@ -8,6 +8,7 @@ import plistlib
 import subprocess
 import tarfile
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -135,6 +136,17 @@ class BottleSigningTests(unittest.TestCase):
         self.assertEqual(result, original)
         self.assertEqual((output / other.name).read_bytes(), other.read_bytes())
         self.assertNotEqual(signer.digest(self.archive), signer.digest(output / self.archive.name))
+
+    def test_upstream_bottle_metadata_is_verified_without_signing_credentials(self):
+        def verify():
+            return subprocess.run([sys.executable, signer.__file__, 'verify-bottle', '--input', self.source],
+                                  env={}, text=True, capture_output=True)
+        self.assertEqual(verify().returncode, 0)
+        self.value['lynnswap/tap/xcode-mcpkit']['bottle']['cellar'] = 'any'
+        self.metadata.write_text(json.dumps(self.value))
+        result = verify()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('skip relocation', result.stderr)
 
     def test_changed_input_or_relocatable_bottle_cannot_be_signed(self):
         self.archive.write_bytes(self.archive.read_bytes() + b'changed')

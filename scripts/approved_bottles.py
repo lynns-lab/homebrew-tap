@@ -2,6 +2,7 @@
 """Pin and revalidate a tested Homebrew PR before protected publication."""
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -131,6 +132,21 @@ def formula_proposal(github, number, head_sha):
     return formula_revision(github, number, head_sha, pull)
 
 
+XCODE_ARCHIVE = "xcode-mcpkit-darwin-arm64.tar.gz"
+
+
+def formula_literal(formula, field):
+    declarations = re.findall(rf"^  {field} (.*)$", formula, re.MULTILINE)
+    match = re.fullmatch(r"""(["'])([^"'\n]+)\1(?:\s+#.*)?""", declarations[0]) if len(declarations) == 1 else None
+    return match[2] if match else None
+
+
+def upstream_signed_recipe(formula):
+    return bool(re.fullmatch(
+        r"https://github\.com/lynnswap/XcodeMCPKit/releases/download/v[0-9]+\.[0-9]+\.[0-9]+/"
+        + re.escape(XCODE_ARCHIVE), formula_literal(formula, "url") or ""))
+
+
 def needs_bottles(files):
     return formula_changes(files) and all(item["filename"] != "Formula/custom-xcode-build-service.rb" for item in files)
 
@@ -139,6 +155,11 @@ def candidate(github, number, head_sha, event_run_id=None, current_ci_run=None):
     files = formula_proposal(github, number, head_sha)
     if not needs_bottles(files):
         raise CandidateError("The custom build service uses upstream binaries and has no tap bottles to publish.")
+    xcode_mcpkit = any(item["filename"] == "Formula/xcode-mcpkit.rb" for item in files)
+    upstream_signed = False
+    if xcode_mcpkit:
+        entry = github.api(f"contents/Formula/xcode-mcpkit.rb?ref={head_sha}")
+        upstream_signed = upstream_signed_recipe(base64.b64decode(entry["content"]).decode())
     workflow = github.api("actions/workflows/tests.yml")
     runs = matching_runs(github, workflow["id"], number, head_sha)
     if not runs:
@@ -172,8 +193,7 @@ def candidate(github, number, head_sha, event_run_id=None, current_ci_run=None):
             if not failed or any(not job['name'].startswith('publish-tested-bottles / ') for job in failed):
                 raise CandidateError("Only failed dependent publication can reuse successful bottle CI.")
         required = ["guard-contracts", "select-builder", "test-bot"]
-        if any(item['filename'] == 'Formula/xcode-mcpkit.rb'
-               for item in github.pages(f"pulls/{number}/files")):
+        if xcode_mcpkit:
             required.append("Install the XcodeMCPKit bottle")
         if any(jobs.get(name, {}).get('status') != 'completed' or
                jobs[name].get('conclusion') != 'success' for name in required):
@@ -203,7 +223,8 @@ def candidate(github, number, head_sha, event_run_id=None, current_ci_run=None):
         "artifact_id": artifact["id"],
         "artifact_name": name,
         "artifact_digest": artifact["digest"],
-        "requires_signing": any(item["filename"] == "Formula/xcode-mcpkit.rb" for item in files),
+        "requires_signing": xcode_mcpkit and not upstream_signed,
+        "upstream_signed": upstream_signed,
     }
 
 

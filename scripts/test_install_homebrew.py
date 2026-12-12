@@ -107,6 +107,17 @@ class InstallerTests(unittest.TestCase):
             (self.opt / "bin" / name).unlink()
         self.cli("xcode-mcp-server")
 
+    def test_legacy_keg_cannot_replace_the_host_beside_a_new_standalone_server(self):
+        self.old_xcode()
+        server = self.bin / "xcode-mcp-server"
+        server.write_text("xcode-mcp-server")
+        result = self.run_installer()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("xcode-mcp-server", result.stderr)
+        self.assertEqual(server.read_text(), "xcode-mcp-server")
+        self.assertFalse((self.bin / "XcodeMCPNativeHost.app").is_symlink())
+        self.assertFalse(list(self.bin.glob(".xcode-mcpkit-standalone-backup.*")))
+
     def test_renamed_server_bottle_retires_the_standalone_server_it_replaces(self):
         self.old_xcode()
         (self.bin / "xcode-mcp-server").write_text("xcode-mcp-server")

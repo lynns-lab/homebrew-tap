@@ -6,8 +6,8 @@ Add or update each tool in its own `Formula/<name>.rb` pull request. Keep build
 dependencies, installation steps and functional tests in the Formula. Source URLs
 must be public before bottle CI runs.
 
-The shared **brew test-bot** workflow checks changed formulae. Source recipes build
-bottles; Custom Xcode Build Service installs its published upstream binary.
+The shared **brew test-bot** workflow checks changed formulae. PrivateHeaderKit builds from source. XcodeMCPKit bottles the signed archive
+published for mise. Custom Xcode Build Service installs its upstream binary directly.
 PrivateHeaderKit builds on Apple Silicon macOS 26 with Xcode 26.6, matching its
 source release's published-bottle verification. Custom Xcode Build Service is
 installed on macOS 26 from the same archive that mise uses. The source repository
@@ -56,9 +56,9 @@ head SHA, CI run/attempt, and exact bottle artifact digest in the Actions summar
 The tested candidate is published automatically; the `homebrew-publish`
 Environment retains its main-only branch policy without a required reviewer.
 The owning source repository requires approval before using its GitHub App key
-to start a tap update. XcodeMCPKit also requires `release-signing` approval in
-this tap before Developer ID and notarization keys are used; Formula publication
-and merge remain automatic after the signed bottle passes installation checks.
+to start a tap update. Only legacy XcodeMCPKit source recipes require `release-signing` approval in
+this tap. Current XcodeMCPKit releases already carry a Developer ID signature
+and notarization ticket.
 
 The publisher revalidates that candidate, downloads the exact tested artifact and
 checks the Formula against Homebrew's tested recipe before uploading bottles and
@@ -70,7 +70,7 @@ unrelated Formula or documentation changes can be preserved during push recovery
 Documentation-only PRs do not publish bottles.
 
 After the bottle upload and Formula push succeed, the publisher calls
-**Notify source release** for each affected registered source repository. That
+**Notify source release** for PrivateHeaderKit and legacy XcodeMCPKit drafts. That
 workflow dispatches the source's existing resume workflow using an App token
 restricted to that repository and `Actions: write`. The source verifies its
 original approval, preparation receipt, and public bottle before resuming.
@@ -107,7 +107,7 @@ only the publication job receives Contents write, attestation, and identity-toke
 permissions. Bottle uploads and Formula updates use the repository token;
 source notifications use the App credentials described above.
 
-For XcodeMCPKit, configure a separate `release-signing` Environment with a required
+For legacy XcodeMCPKit source builds, keep a separate `release-signing` Environment with a required
 maintainer reviewer, `main` as its only deployment branch, and administrator
 bypass disabled. The sole maintainer may approve their own run. Set secrets
 `DEVELOPER_ID_P12_BASE64`, `DEVELOPER_ID_P12_PASSWORD`, and
@@ -144,37 +144,26 @@ which are unaffected by the commit marker. Maintainer PRs keep their normal CI.
 
 ### Approved XcodeMCPKit releases
 
-XcodeMCPKit dispatches `update-formula.yml` from its approved `release-publish`
-job using a GitHub App token scoped to this tap and `Actions: write`. The request
-contains the public source tag, approved commit, source archive SHA-256, and
-prepared Formula SHA-256. The trusted updater checks those values, reproduces the
-Formula from the tagged template, and creates or reuses a native Formula PR.
-The first release uses this same path; no placeholder Formula is needed.
+XcodeMCPKit tests the signed distribution with mise and exercises the MCP
+server before publishing a release. It then dispatches `update-formula.yml`
+using a GitHub App token scoped to this tap with `Actions: write`. The updater
+checks the stable tag, commit and SHA-256 digests against the release assets
+and reproduces the Formula from the tagged template.
 
-The updater starts the existing read-only bottle workflow with the PR number and
-full head SHA. XcodeMCPKit builds on `xcode-27` and registers its bottle as
-`arm64_tahoe` so Homebrew selects it on macOS 26 and later. The archive and its
-receipt retain the actual build environment.
-Its Formula checks the installed CLI versions, options, and native signature.
-A separate read-only job installs the built bottle and exercises direct and
-proxy MCP sessions against a disposable project outside Homebrew's test sandbox.
-After that job succeeds, review the exact artifact ID and SHA-256 digest in the
-publication summary and approve `release-signing`. The signing job signs command
-binaries, nested Swift libraries, and the helper, submits the payload to Apple,
-and staples the accepted ticket to the app. The helper keeps signing identifier
-`com.lynnswap.XcodeMCPNativeHost` so Xcode recognizes it across upgrades.
+The Formula installs the published `xcode-mcpkit-darwin-arm64.tar.gz`.
+Homebrew packages it as an `arm64_tahoe` bottle. The tests check that Homebrew
+actually poured the bottle, that the CLI reports the expected version and
+that the helper is installed beside it. Before publication, macOS 26 and
+Xcode 27 runners install the candidate without forcing bottle selection.
+They check the Developer ID and Team ID, hardened runtime, notarization ticket
+and CLI startup. The publisher uploads that same bottle and merges the PR.
+The release is already public, so it needs no resume notification.
 
-Separate jobs install the same signed bottle on macOS 26 and the Xcode 27 runner
-without forcing bottle selection. Both check CLI startup, Developer ID, Team ID,
-hardened runtime, and notarization. The Xcode 27 runner also repeats the Formula
-and native/proxy smoke tests; the macOS 26 hosted image has Xcode 26.6 and cannot
-run those Xcode 27 integration tests. Publication requires both jobs to succeed.
-The publisher then uploads that exact signed artifact and merges the Formula PR automatically.
-The bottle must have `any_skip_relocation`: relocation could invalidate the
-Developer ID signature. Other Formulae retain their existing publication path.
-A retry can reuse the tested raw bottle; if signing runs again it requires a new
-Environment approval. Rerunning only failed downstream jobs preserves the signed
-artifact from the successful signing job.
+Outstanding source-based Formula PRs still need this tap's signing job.
+For those PRs, approve `release-signing` for the tested artifact. The tap signs
+and notarizes the bottle, runs the same installation checks, then notifies
+the source repository. Retire this path when the last source-based drafts
+have been published or retired.
 
 The updater uses this tap's `GITHUB_TOKEN` for its PR. Repeated source requests
 reuse the open matching proposal and its CI, while a changed or closed proposal
@@ -247,6 +236,10 @@ links. Existing prefixes and bindirs can be supplied for XcodeMCPKit and
 PrivateHeaderKit. Fresh installations do not create legacy aliases. Existing
 aliases are idempotent and can be removed when callers no longer use those paths.
 `--dry-run` reports the targeted locations without running Homebrew or writing files.
+
+When a keg still uses `xcode-mcp-proxy-server`, the installer leaves a newer
+standalone `xcode-mcp-server` and its adjacent helper together. Retry after
+the renamed command reaches Homebrew.
 
 Replaced entries are retained in a private backup directory beside the old
 commands. A failed switch attempts to restore them and reports any rollback

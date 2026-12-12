@@ -40,7 +40,7 @@ do
       case "$1" in
         --prefix)
           prefix=$2
-          if [[ "${formula}" = privateheaderkit ]]; then bindir=; fi
+          if [[ "${formula}" == privateheaderkit ]]; then bindir=; fi
           ;;
         --bindir) bindir=$2 ;;
         *) ;;
@@ -75,11 +75,13 @@ case "${bindir}" in
   *) ;;
 esac
 case "${bindir}" in /*) ;; *) bindir=${PWD}/${bindir} ;; esac
-fail() {
+fail()
+{
   echo "$*" >&2
   exit 1
 }
-verify_command() {
+verify_command()
+{
   "$@" || {
     result=$?
     echo 'Homebrew installation completed, but verification failed. Standalone entry points are unchanged.' >&2
@@ -89,7 +91,7 @@ verify_command() {
 if "${dry_run}"
 then
   echo "Would install lynnswap/tap/${formula}, verify it, then migrate recognized standalone entry points."
-  if [[ "${formula}" = custom-xcode-build-service ]]
+  if [[ "${formula}" == custom-xcode-build-service ]]
   then
     echo "Would ask the installed CLI to migrate its owned standalone selection and command link in ${HOME}."
   else
@@ -130,7 +132,7 @@ else
 fi
 opt=$(brew --prefix "lynnswap/tap/${formula}")
 case "${opt}" in /*) ;; *) fail "Homebrew returned a non-absolute prefix: ${opt}" ;; esac
-if [[ "${formula}" = custom-xcode-build-service ]]
+if [[ "${formula}" == custom-xcode-build-service ]]
 then
   verify_command "${opt}/bin/custom-xcode-build-service" --version
   brew link "lynnswap/tap/${formula}"
@@ -141,6 +143,10 @@ case "${formula}" in
     server=xcode-mcp-server
     # Formulae through v0.27.x install the server as xcode-mcp-proxy-server.
     if [[ ! -e "${opt}/bin/${server}" ]] && [[ -e "${opt}/bin/xcode-mcp-proxy-server" ]]; then server=xcode-mcp-proxy-server; fi
+    if [[ "${server}" == xcode-mcp-proxy-server && (-e "${bindir}/xcode-mcp-server" || -L "${bindir}/xcode-mcp-server") ]]
+    then
+      fail "This keg cannot replace the native host beside xcode-mcp-server. Update Homebrew and retry when the renamed server is available. Standalone files are unchanged."
+    fi
     verify_command "${opt}/bin/${server}" --version
     [[ -d "${opt}/libexec/XcodeMCPNativeHost.app" ]] || fail 'Homebrew native host is missing. Standalone entry points are unchanged.'
     names=("${server}" XcodeMCPNativeHost.app)
@@ -151,7 +157,7 @@ case "${formula}" in
       names=(xcode-mcp-proxy "${names[@]}")
       targets=("${opt}/bin/xcode-mcp-proxy" "${targets[@]}")
     fi
-    if [[ "${server}" = xcode-mcp-server ]]
+    if [[ "${server}" == xcode-mcp-server ]]
     then
       # A standalone server from before the rename would keep running beside the
       # migrated native host. An empty target retires it without a link.
@@ -183,21 +189,21 @@ do
   [[ -e "${path}" || -L "${path}" ]] || continue
   if [[ "${path}" -ef "${target}" ]]; then continue; fi
   owned=false
-  if [[ "${formula}" = privateheaderkit ]] && [[ -L "${path}" ]]
+  if [[ "${formula}" == privateheaderkit ]] && [[ -L "${path}" ]]
   then
     # This relative link was written by the standalone cohort installer.
     destination=$(readlink "${path}")
-    if [[ "${destination}" = ../libexec/privateheaderkit/current/privateheaderkit ]]; then owned=true; fi
+    if [[ "${destination}" == ../libexec/privateheaderkit/current/privateheaderkit ]]; then owned=true; fi
   elif [[ ! -L "${path}" ]]
   then
     # Read identity without executing an old binary or requiring it to work.
     identifier=$(codesign -dv "${path}" 2>&1 | sed -n 's/^Identifier=//p') || identifier=
     expected=${names[i]}
-    if [[ "${expected}" = XcodeMCPNativeHost.app ]]
+    if [[ "${expected}" == XcodeMCPNativeHost.app ]]
     then
       expected=com.lynnswap.XcodeMCPNativeHost
       # Source installs before the stable helper identity used Xcode's ID.
-      if [[ "${identifier}" = com.apple.dt.mcp-server ]]; then owned=true; fi
+      if [[ "${identifier}" == com.apple.dt.mcp-server ]]; then owned=true; fi
     fi
     case "${identifier}" in
       "${expected}") owned=true ;;
@@ -226,7 +232,8 @@ backup=
 moved=0
 retired=()
 complete=false
-finish() {
+finish()
+{
   status=$?
   trap - EXIT HUP INT TERM
   if ! "${complete}"
@@ -242,7 +249,7 @@ finish() {
           echo "Rollback could not inspect ${path}; backup: ${backup}" >&2
           continue
         }
-        if [[ "${destination}" = "${links[j]}" || "${path}" -ef "${links[j]}" ]]
+        if [[ "${destination}" == "${links[j]}" || "${path}" -ef "${links[j]}" ]]
         then
           rm "${path}" || {
             echo "Rollback could not remove ${path}; backup: ${backup}" >&2
@@ -277,7 +284,7 @@ do
   if [[ -z "${links[i]}" ]]
   then
     retired+=("${path##*/}")
-  elif [[ "${bindir}" != "${brew_root}/bin" ]] || [[ "${path##*/}" = XcodeMCPNativeHost.app ]]
+  elif [[ "${bindir}" != "${brew_root}/bin" ]] || [[ "${path##*/}" == XcodeMCPNativeHost.app ]]
   then
     ln -s "${links[i]}" "${path}"
   fi

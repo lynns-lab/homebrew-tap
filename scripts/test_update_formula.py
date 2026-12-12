@@ -196,18 +196,23 @@ class BinarySource(Source):
 
     def __init__(self):
         super().__init__()
-        self.formula = ('class CustomXcodeBuildService < Formula\n'
-                        f'  url "https://github.com/{self.repository}/releases/download/{TAG}/{update.BINARY_ARCHIVE}"\n'
+        archive = "xcode-mcpkit-darwin-arm64.tar.gz" if self.repository == update.SOURCE else update.BINARY_ARCHIVE
+        name = "XcodeMcpkit" if self.repository == update.SOURCE else "CustomXcodeBuildService"
+        self.formula = (f'class {name} < Formula\n'
+                        f'  url "https://github.com/{self.repository}/releases/download/{TAG}/{archive}"\n'
                         '  version "1.2.3"\n'
                         f'  sha256 "{SOURCE_DIGEST}"\nend\n')
         self.formula_digest = hashlib.sha256(self.formula.encode()).hexdigest()
         self.release = dict(tag_name=TAG, target_commitish=SHA, draft=False, prerelease=False,
             assets=[dict(name=name, state="uploaded", digest="sha256:" + digest,
                          browser_download_url=f"https://github.com/{self.repository}/releases/download/{TAG}/{name}")
-                    for name, digest in ((update.BINARY_ARCHIVE, SOURCE_DIGEST),
-                                         ("custom-xcode-build-service.rb", self.formula_digest))])
+                    for name, digest in ((archive, SOURCE_DIGEST),
+                                         (update.TOOLS[self.repository] + ".rb", self.formula_digest))])
 
     def api(self, path):
+        if self.repository == update.SOURCE and path == f"contents/Homebrew/xcode-mcpkit.rb.in?ref={SHA}":
+            template = self.formula.replace(SOURCE_DIGEST, "__SHA256__").replace("1.2.3", "__VERSION__")
+            return dict(content=base64.b64encode(template.encode()).decode())
         if path == "releases/tags/" + TAG:
             return copy.deepcopy(self.release)
         return super().api(path)
@@ -217,6 +222,27 @@ class BinaryUpdateTests(unittest.TestCase):
     def prepared(self, source):
         with patch.object(update, "urlopen", return_value=io.BytesIO(source.formula.encode())):
             return update.prepared_formula(source, TAG, SHA, SOURCE_DIGEST, source.formula_digest)
+
+    def test_xcodemcpkit_bottles_use_the_published_archive_and_recipe(self):
+        class XcodeSource(BinarySource):
+            repository = update.SOURCE
+
+        source = XcodeSource()
+        self.assertEqual(self.prepared(source), source.formula)
+        tap = Tap(FORMULA.replace("v1.2.3", "v1.2.2"))
+        update.propose(tap, TAG, SHA, source.formula)
+        self.assertEqual(tap.proposed, source.formula)
+        self.assertIn("Bottle CI", next(data for path, method, data in tap.writes if path == "pulls")["body"])
+        source.release["assets"][0]["digest"] = "sha256:" + "0" * 64
+        with self.assertRaises(CandidateError):
+            self.prepared(source)
+
+        source = XcodeSource()
+        source.formula = source.formula.replace('version "1.2.3"', 'version "1.2.1"')
+        source.formula_digest = hashlib.sha256(source.formula.encode()).hexdigest()
+        source.release["assets"][1]["digest"] = "sha256:" + source.formula_digest
+        with self.assertRaisesRegex(CandidateError, "version differs"):
+            self.prepared(source)
 
     def test_asset_url_versions_support_updates_and_prevent_downgrades(self):
         source = BinarySource()

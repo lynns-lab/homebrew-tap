@@ -46,6 +46,7 @@ jobs:
     outputs:
       eligible: ${{ steps.candidate.outputs.eligible }}
       requires_signing: ${{ steps.candidate.outputs.requires_signing }}
+      upstream_signed: ${{ steps.candidate.outputs.upstream_signed }}
       pull_request: ${{ steps.candidate.outputs.pull_request }}
       head_sha: ${{ steps.candidate.outputs.head_sha }}
       ci_run_id: ${{ steps.candidate.outputs.ci_run_id }}
@@ -149,7 +150,9 @@ jobs:
   verify-signed-xcodemcpkit:
     name: Verify the signed XcodeMCPKit bottle (${{ matrix.runner }})
     needs: [validate, sign-xcodemcpkit]
-    if: needs.validate.outputs.requires_signing == 'true'
+    if: >-
+      !cancelled() && needs.validate.result == 'success' &&
+      (needs.validate.outputs.upstream_signed == 'true' || needs.sign-xcodemcpkit.result == 'success')
     strategy:
       fail-fast: false
       matrix:
@@ -157,6 +160,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     permissions:
+      actions: read
       contents: read
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
@@ -179,14 +183,16 @@ jobs:
           token: ${{ github.token }}
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          artifact-ids: ${{ needs.sign-xcodemcpkit.outputs.artifact_id }}
+          artifact-ids: ${{ needs.sign-xcodemcpkit.outputs.artifact_id || needs.validate.outputs.artifact_id }}
+          run-id: ${{ needs.sign-xcodemcpkit.outputs.artifact_id && github.run_id || needs.validate.outputs.ci_run_id }}
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/bottles
           digest-mismatch: error
       - name: Install and verify the signed bottle
         env:
           HEAD_SHA: ${{ needs.validate.outputs.head_sha }}
-          RUN_NATIVE_SMOKE: ${{ matrix.runner == 'xcode-27' }}
         run: |
+          python3 "$RUNNER_TEMP/verify-signature.py" verify-bottle --input "$RUNNER_TEMP/bottles"
           formula=lynnswap/tap/xcode-mcpkit
           tap_root="$(brew --repository lynnswap/tap)"
           git -C "$tap_root" fetch origin "$HEAD_SHA"
@@ -196,11 +202,7 @@ jobs:
           cache="$(brew --cache --force-bottle "$formula")"
           mkdir -p "$(dirname "$cache")"
           cp "$RUNNER_TEMP/bottles/"xcode-mcpkit--*.bottle*.tar.gz "$cache"
-          if [[ "$RUN_NATIVE_SMOKE" == true ]]; then
-            brew install --include-test "$formula"
-          else
-            brew install "$formula"
-          fi
+          brew install "$formula"
           version="$(brew info --json=v2 "$formula" | python3 -c '
           import json, sys
           formula = json.load(sys.stdin)["formulae"][0]
@@ -222,21 +224,17 @@ jobs:
           fi
           test "$("$prefix/bin/$server" --host 127.0.0.1 --port 0 --dry-run)" = \
             "$server --listen 127.0.0.1:0"
-          if [[ "$RUN_NATIVE_SMOKE" == true ]]; then
-            brew test "$formula"
-            "$(brew --prefix python@3.14)/bin/python3.14" \
-              "$prefix/share/xcode-mcpkit/smoke-homebrew.py" --prefix "$prefix" --version "v$version"
-          fi
 
   pr-pull:
     needs: [validate, sign-xcodemcpkit, verify-signed-xcodemcpkit]
     if: >-
-      always() && needs.validate.outputs.eligible == 'true' &&
-      (needs.validate.outputs.requires_signing != 'true' || needs.verify-signed-xcodemcpkit.result == 'success')
+      !cancelled() && needs.validate.result == 'success' && needs.validate.outputs.eligible == 'true' &&
+      ((needs.validate.outputs.requires_signing == 'false' && needs.validate.outputs.upstream_signed == 'false') ||
+       needs.verify-signed-xcodemcpkit.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
-      source_repositories: ${{ steps.sources.outputs.repositories }}
+      source_repositories: ${{ steps.sources.outputs.repositories || '[]' }}
     environment: homebrew-publish
     concurrency:
       group: homebrew-bottle-publication
@@ -306,6 +304,7 @@ jobs:
         run: bash scripts/push_bottles.sh "$FORMULA_PATHS" "$PUBLICATION_BASE_SHA"
       - name: Select sources for the published Formulae
         id: sources
+        if: needs.validate.outputs.upstream_signed != 'true'
         env:
           FORMULA_PATHS: ${{ steps.publish_bottles.outputs.formula_paths }}
         run: |
