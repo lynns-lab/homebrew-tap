@@ -82,6 +82,7 @@ class ApprovedBottlesTests(unittest.TestCase):
         self.assertEqual(value["ci_run_id"], 100)
         self.assertTrue(value["requires_signing"])
         github.recipe = '  url "https://github.com/lynnswap/XcodeMCPKit/releases/download/v1.0.0/xcode-mcpkit-darwin-arm64.tar.gz"'
+        github.recipe = github.recipe.replace('"', "'") + " # upstream"
         signed = guard.candidate(github, 3, SHA, current_ci_run=100)
         self.assertTrue(signed["upstream_signed"])
         self.assertFalse(signed["requires_signing"])

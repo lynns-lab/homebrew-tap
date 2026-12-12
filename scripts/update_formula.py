@@ -11,7 +11,7 @@ import sys
 from urllib.parse import quote, urlsplit
 from urllib.request import urlopen
 
-from approved_bottles import CandidateError, GitHub, XCODE_ARCHIVE, upstream_signed_recipe
+from approved_bottles import CandidateError, GitHub, XCODE_ARCHIVE, formula_literal, upstream_signed_recipe
 
 SOURCE = "lynnswap/XcodeMCPKit"
 FORMULA = "Formula/xcode-mcpkit.rb"
@@ -61,17 +61,7 @@ def prepared_formula(source, tag, sha, source_digest, formula_digest):
         if hashlib.sha256(data).hexdigest() != formula_digest:
             raise CandidateError("The downloaded Formula differs from the published asset.")
         formula = data.decode("utf-8")
-        if formula_version(formula) != tuple(map(int, tag.removeprefix("v").split("."))):
-            raise CandidateError("The downloaded Formula's version differs from the requested release.")
-        expected = dict(url=assets[BINARY_ARCHIVE]["browser_download_url"], sha256=source_digest)
-        for field, value in expected.items():
-            declarations = re.findall(rf"^  {field} (.*)$", formula, re.MULTILINE)
-            match = re.fullmatch(r'''(["'])([^"'\n]+)\1(?:\s+#.*)?''', declarations[0]) if len(declarations) == 1 else None
-            actual = match[2] if match else None
-            if actual is not None and field == "sha256":
-                actual = actual.lower()
-            if actual != value:
-                raise CandidateError(f"The downloaded Formula's {field} differs from the requested binary archive.")
+        verify_binary_formula(formula, tag, assets[BINARY_ARCHIVE]["browser_download_url"], source_digest)
         return formula
     entry = source.api(f"contents/Homebrew/xcode-mcpkit.rb.in?ref={sha}")
     template = base64.b64decode(entry["content"]).decode("utf-8")
@@ -84,10 +74,9 @@ def prepared_formula(source, tag, sha, source_digest, formula_digest):
         _, assets = published_binary(source, tag, sha)
         archive = assets[XCODE_ARCHIVE]
         if (archive["digest"] != "sha256:" + source_digest
-                or assets["xcode-mcpkit.rb"]["digest"] != "sha256:" + formula_digest
-                or f'  url "{archive["browser_download_url"]}"' not in formula.splitlines()
-                or f'  sha256 "{source_digest}"' not in formula.splitlines()):
+                or assets["xcode-mcpkit.rb"]["digest"] != "sha256:" + formula_digest):
             raise CandidateError("The signed XcodeMCPKit archive or Formula differs from the release.")
+        verify_binary_formula(formula, tag, archive["browser_download_url"], source_digest)
     else:
         # Source recipes for outstanding drafts predate upstream signing.
         url = f"https://github.com/{SOURCE}/archive/refs/tags/{tag}.tar.gz"
@@ -96,6 +85,13 @@ def prepared_formula(source, tag, sha, source_digest, formula_digest):
         if digest != source_digest:
             raise CandidateError("The public source archive differs from the prepared archive.")
     return formula
+
+
+def verify_binary_formula(formula, tag, url, digest):
+    if formula_version(formula) != tuple(map(int, tag.removeprefix("v").split("."))):
+        raise CandidateError("The downloaded Formula's version differs from the requested release.")
+    if formula_literal(formula, "url") != url or (formula_literal(formula, "sha256") or "").lower() != digest:
+        raise CandidateError("The Formula's URL or SHA-256 differs from the requested binary archive.")
 
 
 def read_formula(github, ref, path=FORMULA):
@@ -118,9 +114,8 @@ def formula_version(formula):
         if match:
             return tuple(map(int, match.groups()[1:]))
     else:
-        urls = re.findall(r'''^  url (["'])([^"'\n]+)\1(?:\s+#.*)?$''', formula, re.MULTILINE)
-        if len(urls) == 1:
-            path = urlsplit(urls[0][1]).path
+        if url := formula_literal(formula, "url"):
+            path = urlsplit(url).path
             match = (re.search(r"/archive/(?:refs/tags/)?v([0-9]+)\.([0-9]+)\.([0-9]+)\.tar\.gz$", path)
                      or re.search(r"/releases/download/v([0-9]+)\.([0-9]+)\.([0-9]+)/[^/]+$", path))
             if match:

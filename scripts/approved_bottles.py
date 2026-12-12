@@ -135,10 +135,16 @@ def formula_proposal(github, number, head_sha):
 XCODE_ARCHIVE = "xcode-mcpkit-darwin-arm64.tar.gz"
 
 
+def formula_literal(formula, field):
+    declarations = re.findall(rf"^  {field} (.*)$", formula, re.MULTILINE)
+    match = re.fullmatch(r"""(["'])([^"'\n]+)\1(?:\s+#.*)?""", declarations[0]) if len(declarations) == 1 else None
+    return match[2] if match else None
+
+
 def upstream_signed_recipe(formula):
-    return bool(re.search(
-        r'^  url "https://github\.com/lynnswap/XcodeMCPKit/releases/download/v[0-9]+\.[0-9]+\.[0-9]+/'
-        + re.escape(XCODE_ARCHIVE) + r'"$', formula, re.MULTILINE))
+    return bool(re.fullmatch(
+        r"https://github\.com/lynnswap/XcodeMCPKit/releases/download/v[0-9]+\.[0-9]+\.[0-9]+/"
+        + re.escape(XCODE_ARCHIVE), formula_literal(formula, "url") or ""))
 
 
 def needs_bottles(files):

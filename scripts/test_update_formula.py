@@ -237,6 +237,13 @@ class BinaryUpdateTests(unittest.TestCase):
         with self.assertRaises(CandidateError):
             self.prepared(source)
 
+        source = XcodeSource()
+        source.formula = source.formula.replace('version "1.2.3"', 'version "1.2.1"')
+        source.formula_digest = hashlib.sha256(source.formula.encode()).hexdigest()
+        source.release["assets"][1]["digest"] = "sha256:" + source.formula_digest
+        with self.assertRaisesRegex(CandidateError, "version differs"):
+            self.prepared(source)
+
     def test_asset_url_versions_support_updates_and_prevent_downgrades(self):
         source = BinarySource()
         formula = source.formula.replace('  version "1.2.3"\n', '')
