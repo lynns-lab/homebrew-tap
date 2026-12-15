@@ -32,7 +32,7 @@ class InstallerTests(unittest.TestCase):
                         FORMULA_OPT=str(self.opt), CALL_LOG=str(self.log))
         self.env.pop("PREFIX", None)
         self.env.pop("BINDIR", None)
-        self.script("brew", 'echo "$*" >> "$CALL_LOG"\ncase "$*" in list*) echo "$INSTALLED";; --prefix) echo "$BREW_ROOT";; --prefix\\ *) echo "$FORMULA_OPT";; esac')
+        self.script("brew", 'echo "$*" >> "$CALL_LOG"\ncase "$*" in list*) echo "$INSTALLED";; tap) echo "$TAPS";; --prefix) echo "$BREW_ROOT";; --prefix\\ *) echo "$FORMULA_OPT";; esac')
         self.script("codesign", 'echo "Identifier=$(cat "$2/identity" 2>/dev/null || cat "$2")" >&2')
         for name in ("xcode-mcp-proxy", "xcode-mcp-proxy-server", "privateheaderkit", "custom-xcode-build-service"):
             self.cli(name)
@@ -85,6 +85,12 @@ class InstallerTests(unittest.TestCase):
         calls = self.log.read_text().splitlines()
         for step in ("install --skip-link", "--prefix", "link"):
             self.assertIn(f"{step} lynnswap/tap/privateheaderkit", calls)
+
+    def test_another_tool_uses_the_existing_tap_without_registering_a_duplicate(self):
+        self.env.update(TAPS="unrelated/tap\nlynnswap/tap", INSTALLED="lynnswap/tap/privateheaderkit")
+        result = self.run_installer("xcode-mcpkit")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("install --skip-link lynnswap/tap/xcode-mcpkit", self.log.read_text())
 
     def test_dry_run_has_no_side_effects(self):
         self.old_xcode()

@@ -124,7 +124,9 @@ brew_root=$(cd "${brew_root}" && pwd -P)
 # Homebrew records the tap name locally even when the remote owner changes.
 qualified_formula="lynns-lab/tap/${formula}"
 installed=$(brew list --formula --full-name)
-if grep -Fxq "lynnswap/tap/${formula}" <<<"${installed}"
+taps=$(brew tap)
+if grep -Fxq "lynnswap/tap/${formula}" <<<"${installed}" ||
+  { grep -Fxq 'lynnswap/tap' <<<"${taps}" && ! grep -Fxq 'lynns-lab/tap' <<<"${taps}"; }
 then
   qualified_formula="lynnswap/tap/${formula}"
 fi
