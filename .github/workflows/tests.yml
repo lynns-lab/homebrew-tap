@@ -27,7 +27,9 @@ jobs:
   guard-contracts:
     if: >-
       github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["lynnswap","github-actions[bot]"]'), github.event.pull_request.user.login))
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ github.repository_id == '1390675446' && github.repository_owner_id == '350999201' &&
+          'xcode-runnerkit-public' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -35,6 +37,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Set up Python 3.13 in the public VM
+        if: runner.environment == 'self-hosted'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o python.tar.gz \
+            'https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz'
+          echo 'd48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8  python.tar.gz' | shasum -a 256 --check
+          tar -xzf python.tar.gz
+          echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
       - run: python3 -B -m unittest discover -s scripts -p 'test_*.py'
 
   select-builder:

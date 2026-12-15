@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "dependencies": {
+    "renovate": "44.124.2"
+  }
+}

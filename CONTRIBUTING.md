@@ -172,6 +172,12 @@ or update scope. The existing tools below retain their Renovate flow.
 
 ### Renovate-managed tools
 
+The scheduled job and the pull request dry run use the same Renovate CLI
+on GitHub-hosted Linux. Update the version and lockfile together with
+`npm install --prefix .github/renovate --save-exact --ignore-scripts renovate@VERSION`.
+The setup action builds RE2 from the locked source before Renovate gets the
+repository token.
+
 Dependabot proposes weekly updates to workflow actions. **Propose Homebrew
 updates** runs Renovate daily at 08:17 Japan time or on manual dispatch from
 `main`. Approved source releases notify the tap when a public stable tag is ready.
