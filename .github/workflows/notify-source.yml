@@ -15,8 +15,8 @@ on:
         required: true
         type: choice
         options:
-          - lynnswap/XcodeMCPKit
-          - lynnswap/PrivateHeaderKit
+          - lynns-lab/XcodeMCPKit
+          - lynns-lab/PrivateHeaderKit
 
 permissions: {}
 
@@ -51,7 +51,7 @@ jobs:
         with:
           client-id: ${{ vars.SOURCE_DISPATCH_APP_CLIENT_ID }}
           private-key: ${{ secrets.SOURCE_DISPATCH_APP_PRIVATE_KEY }}
-          owner: lynnswap
+          owner: lynns-lab
           repositories: ${{ steps.source.outputs.repository }}
           permission-actions: write
       - name: Resume approved source delivery verification

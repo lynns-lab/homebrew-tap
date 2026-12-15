@@ -109,7 +109,7 @@ class BottleSigningTests(unittest.TestCase):
     def pack(self):
         with tarfile.open(self.archive, 'w:gz') as tar:
             tar.add(self.prefix.parent, arcname='xcode-mcpkit')
-        self.value = {'lynnswap/tap/xcode-mcpkit': {
+        self.value = {'lynns-lab/tap/xcode-mcpkit': {
             'formula': {'name': 'xcode-mcpkit', 'tap_git_revision': 'a' * 40, 'tap_git_path': 'Formula/xcode-mcpkit.rb'},
             'bottle': {'cellar': 'any_skip_relocation', 'tags': {'arm64_tahoe': {
                 'local_filename': self.archive.name, 'sha256': signer.digest(self.archive),
@@ -127,9 +127,9 @@ class BottleSigningTests(unittest.TestCase):
         with patch.object(signer, 'sign_archive', side_effect=sign), contextlib.redirect_stdout(io.StringIO()):
             signer.sign_bottle(self.source, output, {}, signer.SigningCredentials(None, 'local', self.root/'key'))
         result = json.loads((output / self.metadata.name).read_text())
-        expected = original['lynnswap/tap/xcode-mcpkit']['bottle']['tags']['arm64_tahoe']
+        expected = original['lynns-lab/tap/xcode-mcpkit']['bottle']['tags']['arm64_tahoe']
         expected['sha256'] = signer.digest(output / self.archive.name)
-        actual = result['lynnswap/tap/xcode-mcpkit']['bottle']['tags']['arm64_tahoe']
+        actual = result['lynns-lab/tap/xcode-mcpkit']['bottle']['tags']['arm64_tahoe']
         self.assertIn('libexec/XcodeMCPNativeHost.app/Contents/CodeResources', actual['all_files'])
         self.assertGreater(actual['installed_size'], 0)
         expected.update(all_files=actual['all_files'], installed_size=actual['installed_size'])
@@ -142,7 +142,7 @@ class BottleSigningTests(unittest.TestCase):
             return subprocess.run([sys.executable, signer.__file__, 'verify-bottle', '--input', self.source],
                                   env={}, text=True, capture_output=True)
         self.assertEqual(verify().returncode, 0)
-        self.value['lynnswap/tap/xcode-mcpkit']['bottle']['cellar'] = 'any'
+        self.value['lynns-lab/tap/xcode-mcpkit']['bottle']['cellar'] = 'any'
         self.metadata.write_text(json.dumps(self.value))
         result = verify()
         self.assertNotEqual(result.returncode, 0)
@@ -153,7 +153,7 @@ class BottleSigningTests(unittest.TestCase):
         with self.assertRaisesRegex(signer.ReleaseError, 'tested metadata'):
             signer.bottle_entries(self.source)
         self.pack()
-        self.value['lynnswap/tap/xcode-mcpkit']['bottle']['cellar'] = 'any'
+        self.value['lynns-lab/tap/xcode-mcpkit']['bottle']['cellar'] = 'any'
         self.metadata.write_text(json.dumps(self.value))
         with self.assertRaisesRegex(signer.ReleaseError, 'skip relocation'):
             signer.bottle_entries(self.source)
@@ -169,7 +169,7 @@ class BottleSigningTests(unittest.TestCase):
                     else:
                         entry.size = 1
                         tar.addfile(entry, io.BytesIO(b'x'))
-                self.value['lynnswap/tap/xcode-mcpkit']['bottle']['tags']['arm64_tahoe']['sha256'] = signer.digest(self.archive)
+                self.value['lynns-lab/tap/xcode-mcpkit']['bottle']['tags']['arm64_tahoe']['sha256'] = signer.digest(self.archive)
                 self.metadata.write_text(json.dumps(self.value))
                 with patch.object(signer, 'temporary_credentials') as credentials:
                     with self.assertRaises((signer.ReleaseError, tarfile.FilterError)):

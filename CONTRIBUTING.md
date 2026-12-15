@@ -18,7 +18,7 @@ builder from the changed Formula paths.
 
 For PrivateHeaderKit, use the verified `privateheaderkit.rb` from its release
 workflow and follow the owning project's
-[source-preparation guide](https://github.com/lynnswap/PrivateHeaderKit/blob/main/CONTRIBUTING.md#releases).
+[source-preparation guide](https://github.com/lynns-lab/PrivateHeaderKit/blob/main/CONTRIBUTING.md#releases).
 Keep installation, dependency and test changes synchronized with that recipe.
 
 For Custom Xcode Build Service, the source repository dispatches
@@ -33,7 +33,7 @@ The source release remains usable through mise if the tap update fails. Rerun th
 failed jobs in **Update approved Formula** to reuse the existing proposal. A changed
 or closed proposal requires inspection. Existing Homebrew installations upgrade
 through the same `brew upgrade` command after the binary recipe is merged. See the
-[source release guide](https://github.com/lynnswap/swift-build/blob/main/Utilities/CustomXcodeBuildService/RELEASING.md).
+[source release guide](https://github.com/lynns-lab/swift-build/blob/main/Utilities/CustomXcodeBuildService/RELEASING.md).
 
 See Homebrew's [tap guide](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap)
 and [Formula Cookbook](https://docs.brew.sh/Formula-Cookbook).

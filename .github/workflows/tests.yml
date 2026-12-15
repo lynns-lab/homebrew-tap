@@ -102,7 +102,7 @@ jobs:
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}
         run: |
-          tap_root="$(brew --repository lynnswap/tap)"
+          tap_root="$(brew --repository lynns-lab/tap)"
           git -C "$tap_root" fetch origin "$WORKFLOW_SHA"
           mkdir -p "$RUNNER_TEMP/trusted-ci"
           for script in dispatched_ci.py approved_bottles.py bottle_tags.py; do
@@ -117,7 +117,7 @@ jobs:
           PULL_REQUEST: ${{ inputs.pull_request }}
           HEAD_SHA: ${{ inputs.head_sha }}
         run: |
-          tap_root="$(brew --repository lynnswap/tap)"
+          tap_root="$(brew --repository lynns-lab/tap)"
           python3 "$RUNNER_TEMP/trusted-ci/dispatched_ci.py" prepare --repo "$GITHUB_REPOSITORY" \
             --pr "$PULL_REQUEST" --head "$HEAD_SHA" --tap-root "$tap_root" \
             --github-output "$GITHUB_OUTPUT"
@@ -128,7 +128,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           HEAD_SHA: ${{ inputs.head_sha }}
-        run: git -C "$(brew --repository lynnswap/tap)" checkout --detach "$HEAD_SHA"
+        run: git -C "$(brew --repository lynns-lab/tap)" checkout --detach "$HEAD_SHA"
 
       - run: brew test-bot --only-setup
 
@@ -194,8 +194,8 @@ jobs:
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
         run: |
-          formula=lynnswap/tap/xcode-mcpkit
-          tap_root="$(brew --repository lynnswap/tap)"
+          formula=lynns-lab/tap/xcode-mcpkit
+          tap_root="$(brew --repository lynns-lab/tap)"
           git -C "$tap_root" fetch origin "$HEAD_SHA"
           git -C "$tap_root" checkout --detach "$HEAD_SHA"
           brew trust --formula "$formula"

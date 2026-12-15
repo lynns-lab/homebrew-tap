@@ -48,7 +48,7 @@ do
       shift 2
       ;;
     --help | -h)
-      echo "Install lynnswap/tap/${formula} with Homebrew and migrate its standalone entry points."
+      echo "Install lynns-lab/tap/${formula} with Homebrew and migrate its standalone entry points."
       echo 'Options: --dry-run (report without changing files or running Homebrew)'
       if [[ "${formula}" != custom-xcode-build-service ]]
       then
@@ -90,7 +90,7 @@ verify_command()
 }
 if "${dry_run}"
 then
-  echo "Would install lynnswap/tap/${formula}, verify it, then migrate recognized standalone entry points."
+  echo "Would install lynns-lab/tap/${formula}, verify it, then migrate recognized standalone entry points."
   if [[ "${formula}" == custom-xcode-build-service ]]
   then
     echo "Would ask the installed CLI to migrate its owned standalone selection and command link in ${HOME}."
@@ -126,16 +126,16 @@ brew_root=$(cd "${brew_root}" && pwd -P)
 # Homebrew's normal linking and failure behavior.
 if [[ -L "${brew_root}/var/homebrew/linked/${formula}" ]]
 then
-  brew install "lynnswap/tap/${formula}"
+  brew install "lynns-lab/tap/${formula}"
 else
-  brew install --skip-link "lynnswap/tap/${formula}"
+  brew install --skip-link "lynns-lab/tap/${formula}"
 fi
-opt=$(brew --prefix "lynnswap/tap/${formula}")
+opt=$(brew --prefix "lynns-lab/tap/${formula}")
 case "${opt}" in /*) ;; *) fail "Homebrew returned a non-absolute prefix: ${opt}" ;; esac
 if [[ "${formula}" == custom-xcode-build-service ]]
 then
   verify_command "${opt}/bin/custom-xcode-build-service" --version
-  brew link "lynnswap/tap/${formula}"
+  brew link "lynns-lab/tap/${formula}"
   exec "${opt}/bin/custom-xcode-build-service" __migrate-standalone
 fi
 case "${formula}" in
@@ -173,7 +173,7 @@ case "${formula}" in
   *) ;;
 esac
 [[ -d "${bindir}" ]] || {
-  brew link "lynnswap/tap/${formula}"
+  brew link "lynns-lab/tap/${formula}"
   echo "Installed ${formula} with Homebrew; no standalone entry points found."
   exit 0
 }
@@ -222,7 +222,7 @@ do
   links+=("${target}")
 done
 [[ "${#paths[@]}" -gt 0 ]] || {
-  brew link "lynnswap/tap/${formula}"
+  brew link "lynns-lab/tap/${formula}"
   echo "Installed ${formula} with Homebrew; no migration needed."
   exit 0
 }
@@ -289,7 +289,7 @@ do
     ln -s "${links[i]}" "${path}"
   fi
 done
-brew link "lynnswap/tap/${formula}"
+brew link "lynns-lab/tap/${formula}"
 # Homebrew can already consider a keg linked after an interrupted migration.
 for ((i = 0; i < ${#paths[@]}; i++))
 do

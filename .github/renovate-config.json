@@ -2,7 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-global-schema.json",
   "platform": "github",
   "repositories": [
-    "lynnswap/homebrew-tap"
+    "lynns-lab/homebrew-tap"
   ],
   "onboarding": false,
   "requireConfig": "ignored",

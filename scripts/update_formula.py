@@ -13,10 +13,10 @@ from urllib.request import urlopen
 
 from approved_bottles import CandidateError, GitHub, XCODE_ARCHIVE, formula_literal, upstream_signed_recipe
 
-SOURCE = "lynnswap/XcodeMCPKit"
+SOURCE = "lynns-lab/XcodeMCPKit"
 FORMULA = "Formula/xcode-mcpkit.rb"
 BRANCH_PREFIX = "codex/release-xcode-mcpkit-"
-BINARY_SOURCE = "lynnswap/swift-build"
+BINARY_SOURCE = "lynns-lab/swift-build"
 BINARY_FORMULA = "Formula/custom-xcode-build-service.rb"
 BINARY_ARCHIVE = "custom-xcode-build-service-darwin-arm64.tar.gz"
 TOOLS = {SOURCE: "xcode-mcpkit", BINARY_SOURCE: "custom-xcode-build-service"}

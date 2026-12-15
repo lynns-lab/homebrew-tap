@@ -45,5 +45,5 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
           python3 "$GITHUB_WORKSPACE/trusted/scripts/binary_formula.py" verify --repo "$GITHUB_REPOSITORY" \
-            --pr "$PULL_REQUEST" --head "$HEAD_SHA" --tap-root "$(brew --repository lynnswap/tap)" \
+            --pr "$PULL_REQUEST" --head "$HEAD_SHA" --tap-root "$(brew --repository lynns-lab/tap)" \
             --source-tag "$SOURCE_TAG" --source-sha "$SOURCE_SHA"

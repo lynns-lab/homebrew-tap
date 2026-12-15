@@ -9,8 +9,8 @@ import sys
 from approved_bottles import CandidateError, GitHub
 
 SOURCES = {
-    "Formula/xcode-mcpkit.rb": ("lynnswap/XcodeMCPKit", "resume-release.yml"),
-    "Formula/privateheaderkit.rb": ("lynnswap/PrivateHeaderKit", "resume-release.yml"),
+    "Formula/xcode-mcpkit.rb": ("lynns-lab/XcodeMCPKit", "resume-release.yml"),
+    "Formula/privateheaderkit.rb": ("lynns-lab/PrivateHeaderKit", "resume-release.yml"),
 }
 
 

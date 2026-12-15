@@ -39,7 +39,7 @@ class Source:
 
 
 class Tap:
-    repository = "lynnswap/homebrew-tap"
+    repository = "lynns-lab/homebrew-tap"
 
     def __init__(self, current=None, source=update.SOURCE):
         self.formula_path = f"Formula/{update.TOOLS[source]}.rb"
@@ -259,7 +259,7 @@ class BinaryUpdateTests(unittest.TestCase):
         source = BinarySource()
         self.assertEqual(self.prepared(source), source.formula)
         old = ('class CustomXcodeBuildService < Formula\n'
-               '  url "https://github.com/lynnswap/swift-build/archive/refs/tags/v0.3.4.tar.gz"\n'
+               '  url "https://github.com/lynns-lab/swift-build/archive/refs/tags/v0.3.4.tar.gz"\n'
                '  bottle do\n    root_url "old"\n  end\nend\n')
         tap = Tap(old, source=source.repository)
         result = update.propose(tap, TAG, SHA, source.formula, source.repository)

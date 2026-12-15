@@ -354,7 +354,7 @@ esac''')
         self.assertTrue(command.is_symlink())
         self.assertIn("Homebrew installation completed, but verification failed", result.stderr)
         self.assertFalse((self.bin / "xcode-mcp-proxy-server").is_symlink())
-        self.assertIn("install lynnswap/tap/xcode-mcpkit", self.log.read_text())
+        self.assertIn("install lynns-lab/tap/xcode-mcpkit", self.log.read_text())
 
     def test_unlinked_keg_retry_still_defers_linking_until_after_migration(self):
         self.bin = self.brew / "bin"
