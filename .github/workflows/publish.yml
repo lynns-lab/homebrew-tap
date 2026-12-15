@@ -193,8 +193,8 @@ jobs:
           HEAD_SHA: ${{ needs.validate.outputs.head_sha }}
         run: |
           python3 "$RUNNER_TEMP/verify-signature.py" verify-bottle --input "$RUNNER_TEMP/bottles"
-          formula=lynnswap/tap/xcode-mcpkit
-          tap_root="$(brew --repository lynnswap/tap)"
+          formula=lynns-lab/tap/xcode-mcpkit
+          tap_root="$(brew --repository lynns-lab/tap)"
           git -C "$tap_root" fetch origin "$HEAD_SHA"
           git -C "$tap_root" checkout --detach "$HEAD_SHA"
           brew trust --formula "$formula"

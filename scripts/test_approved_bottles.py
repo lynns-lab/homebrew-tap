@@ -20,7 +20,7 @@ REVIEWED_RECIPE = ORIGINAL_RECIPE.replace("old formula", "reviewed formula")
 
 
 class FakeGitHub:
-    repository = "lynnswap/homebrew-tap"
+    repository = "lynns-lab/homebrew-tap"
 
     def __init__(self):
         self.pull = {"state": "open", "draft": False, "user": {"login": "lynnswap"},
@@ -35,7 +35,7 @@ class FakeGitHub:
                            "digest": "sha256:" + "c" * 64}]
         self.jobs = [dict(name=name,id=i,run_attempt=1,status="completed",conclusion="success")
                      for i,name in enumerate(["guard-contracts", "select-builder", "test-bot"])]
-        self.recipe = '  url "https://github.com/lynnswap/XcodeMCPKit/archive/refs/tags/v0.29.0.tar.gz"'
+        self.recipe = '  url "https://github.com/lynns-lab/XcodeMCPKit/archive/refs/tags/v0.29.0.tar.gz"'
         self.calls = []
         self.associated = [dict(self.pull, number=3)]
 
@@ -81,7 +81,7 @@ class ApprovedBottlesTests(unittest.TestCase):
         value = guard.candidate(github, 3, SHA, current_ci_run=100)
         self.assertEqual(value["ci_run_id"], 100)
         self.assertTrue(value["requires_signing"])
-        github.recipe = '  url "https://github.com/lynnswap/XcodeMCPKit/releases/download/v1.0.0/xcode-mcpkit-darwin-arm64.tar.gz"'
+        github.recipe = '  url "https://github.com/lynns-lab/XcodeMCPKit/releases/download/v1.0.0/xcode-mcpkit-darwin-arm64.tar.gz"'
         github.recipe = github.recipe.replace('"', "'") + " # upstream"
         signed = guard.candidate(github, 3, SHA, current_ci_run=100)
         self.assertTrue(signed["upstream_signed"])
@@ -104,8 +104,8 @@ class ApprovedBottlesTests(unittest.TestCase):
                     guard.candidate(bad, 3, SHA)
 
     def test_publication_rejects_outside_authors_and_fork_heads(self):
-        for author, repository in (("contributor", "lynnswap/homebrew-tap"),
-                                   ("dependabot[bot]", "lynnswap/homebrew-tap"),
+        for author, repository in (("contributor", "lynns-lab/homebrew-tap"),
+                                   ("dependabot[bot]", "lynns-lab/homebrew-tap"),
                                    ("lynnswap", "other/homebrew-tap")):
             with self.subTest(author=author, repository=repository):
                 github = FakeGitHub()
@@ -359,7 +359,7 @@ class PublicationWorkflowTests(unittest.TestCase):
                     python.chmod(0o755)
                     env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'],
                                ARGUMENT_OUTPUT=str(output), CURRENT_CI_RUN=current_run, OWN_RUN='123',
-                               GITHUB_REPOSITORY='lynnswap/homebrew-tap', PULL_REQUEST='38',
+                               GITHUB_REPOSITORY='lynns-lab/homebrew-tap', PULL_REQUEST='38',
                                HEAD_SHA=SHA, CANDIDATE_DIGEST='b' * 64)
                     result = subprocess.run(['/bin/bash', '-euo', 'pipefail', '-c', script],
                                             env=env, capture_output=True, text=True)
@@ -368,7 +368,7 @@ class PublicationWorkflowTests(unittest.TestCase):
                         self.assertFalse(output.exists())
                     else:
                         self.assertEqual(result.returncode, 0, result.stderr)
-                        expected = ['scripts/approved_bottles.py', '--repo', 'lynnswap/homebrew-tap',
+                        expected = ['scripts/approved_bottles.py', '--repo', 'lynns-lab/homebrew-tap',
                                     '--pr', '38', '--head', SHA, '--candidate-digest', 'b' * 64]
                         if current_run:
                             expected += ['--current-ci-run', current_run]
@@ -408,7 +408,7 @@ class PublishBottlesTests(unittest.TestCase):
         bottles = directory / "approved-bottles"
         bottles.mkdir()
         (bottles / "tool.bottle.json").write_text(json.dumps({"tool": {"formula": {
-            "path": "Library/Taps/lynnswap/homebrew-tap/Formula/tool.rb",
+            "path": "Library/Taps/lynns-lab/homebrew-tap/Formula/tool.rb",
             "tap_git_path": "Formula/tool.rb", "tap_git_revision": head}}}))
         binary = directory / "bin"
         binary.mkdir()
@@ -416,7 +416,7 @@ class PublishBottlesTests(unittest.TestCase):
         brew.write_text('#!/bin/bash\nset -euo pipefail\n[[ "$*" == "pr-upload --debug" ]]\nprintf "%s\\n" "$PWD" > "$UPLOAD_RECORD"\ncat tool.bottle.json >> "$UPLOAD_RECORD"\n')
         brew.chmod(0o755)
         environment = dict(os.environ, PATH=f"{binary}:{os.environ['PATH']}",
-                           UPLOAD_RECORD=str(directory / "upload.txt"), GITHUB_REPOSITORY="lynnswap/homebrew-tap",
+                           UPLOAD_RECORD=str(directory / "upload.txt"), GITHUB_REPOSITORY="lynns-lab/homebrew-tap",
                            GITHUB_OUTPUT=str(directory / "github-output.txt"))
         return tap, head, bottles, environment
 

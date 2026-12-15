@@ -32,7 +32,7 @@ class InstallerTests(unittest.TestCase):
                         FORMULA_OPT=str(self.opt), CALL_LOG=str(self.log))
         self.env.pop("PREFIX", None)
         self.env.pop("BINDIR", None)
-        self.script("brew", 'echo "$*" >> "$CALL_LOG"\ncase "$*" in --prefix) echo "$BREW_ROOT";; --prefix\\ *) echo "$FORMULA_OPT";; esac')
+        self.script("brew", 'echo "$*" >> "$CALL_LOG"\ncase "$*" in list*) echo "$INSTALLED";; tap) echo "$TAPS";; --prefix) echo "$BREW_ROOT";; --prefix\\ *) echo "$FORMULA_OPT";; esac')
         self.script("codesign", 'echo "Identifier=$(cat "$2/identity" 2>/dev/null || cat "$2")" >&2')
         for name in ("xcode-mcp-proxy", "xcode-mcp-proxy-server", "privateheaderkit", "custom-xcode-build-service"):
             self.cli(name)
@@ -77,6 +77,20 @@ class InstallerTests(unittest.TestCase):
         result = self.run_installer(file=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(list(self.bin.glob(".*backup.*"))), 1)
+
+    def test_reuses_the_installed_tap_for_standalone_migration(self):
+        self.env["INSTALLED"] = "core-tool\nlynnswap/tap/privateheaderkit\nother-tool"
+        result = self.run_installer("privateheaderkit")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.log.read_text().splitlines()
+        for step in ("install --skip-link", "--prefix", "link"):
+            self.assertIn(f"{step} lynnswap/tap/privateheaderkit", calls)
+
+    def test_another_tool_uses_the_existing_tap_without_registering_a_duplicate(self):
+        self.env.update(TAPS="unrelated/tap\nlynnswap/tap", INSTALLED="lynnswap/tap/privateheaderkit")
+        result = self.run_installer("xcode-mcpkit")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("install --skip-link lynnswap/tap/xcode-mcpkit", self.log.read_text())
 
     def test_dry_run_has_no_side_effects(self):
         self.old_xcode()
@@ -354,7 +368,7 @@ esac''')
         self.assertTrue(command.is_symlink())
         self.assertIn("Homebrew installation completed, but verification failed", result.stderr)
         self.assertFalse((self.bin / "xcode-mcp-proxy-server").is_symlink())
-        self.assertIn("install lynnswap/tap/xcode-mcpkit", self.log.read_text())
+        self.assertIn("install lynns-lab/tap/xcode-mcpkit", self.log.read_text())
 
     def test_unlinked_keg_retry_still_defers_linking_until_after_migration(self):
         self.bin = self.brew / "bin"

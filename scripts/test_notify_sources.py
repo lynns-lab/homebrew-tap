@@ -21,13 +21,13 @@ class SourceNotificationTests(unittest.TestCase):
         self.assertEqual(repositories([
             "Formula/xcode-mcpkit.rb", "Formula/custom-xcode-build-service.rb",
             "Formula/unrelated.rb", "README.md", "Formula/xcode-mcpkit.rb",
-        ]), ["lynnswap/XcodeMCPKit"])
+        ]), ["lynns-lab/XcodeMCPKit"])
         self.assertEqual(repositories(["Formula/unrelated.rb", "Formula/custom-xcode-build-service.rb"]), [])
 
     def test_each_source_dispatches_its_existing_resume_workflow_on_main(self):
         for repository, workflow in (
-            ("lynnswap/XcodeMCPKit", "resume-release.yml"),
-            ("lynnswap/PrivateHeaderKit", "resume-release.yml"),
+            ("lynns-lab/XcodeMCPKit", "resume-release.yml"),
+            ("lynns-lab/PrivateHeaderKit", "resume-release.yml"),
         ):
             with self.subTest(repository=repository):
                 github = GitHubStub(repository)
@@ -46,7 +46,7 @@ class SourceNotificationTests(unittest.TestCase):
             source_workflow("lynnswap/unregistered")
 
     def test_notification_failure_is_reported_without_republishing_bottles(self):
-        github = GitHubStub("lynnswap/XcodeMCPKit", CandidateError("dispatch unavailable"))
+        github = GitHubStub("lynns-lab/XcodeMCPKit", CandidateError("dispatch unavailable"))
         with self.assertRaisesRegex(CandidateError, "dispatch unavailable"):
             dispatch(github)
         self.assertEqual(github.calls, [

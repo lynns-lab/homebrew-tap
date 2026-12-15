@@ -143,7 +143,7 @@ def formula_literal(formula, field):
 
 def upstream_signed_recipe(formula):
     return bool(re.fullmatch(
-        r"https://github\.com/lynnswap/XcodeMCPKit/releases/download/v[0-9]+\.[0-9]+\.[0-9]+/"
+        r"https://github\.com/lynns-lab/XcodeMCPKit/releases/download/v[0-9]+\.[0-9]+\.[0-9]+/"
         + re.escape(XCODE_ARCHIVE), formula_literal(formula, "url") or ""))
 
 

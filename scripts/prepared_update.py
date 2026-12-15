@@ -11,7 +11,7 @@ import sys
 from approved_bottles import CandidateError, GitHub
 
 SOURCES = {
-    "Formula/privateheaderkit.rb": "lynnswap/PrivateHeaderKit",
+    "Formula/privateheaderkit.rb": "lynns-lab/PrivateHeaderKit",
 }
 
 

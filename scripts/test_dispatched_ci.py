@@ -102,7 +102,7 @@ class DispatchedCITests(unittest.TestCase):
         github.pull.update(state="closed", merged=True)
         with patch.object(ci.subprocess, "run"), patch.object(ci.subprocess, "check_output", return_value=SHA):
             self.assertEqual(ci.prepare(github, 3, SHA, Path("/tap")), dict(
-                formulae=["lynnswap/tap/privateheaderkit"], added_formulae=[]))
+                formulae=["lynns-lab/tap/privateheaderkit"], added_formulae=[]))
         self.assertEqual(github.writes, [])
 
     def test_fetched_sha_is_checked_before_checkout(self):
@@ -171,8 +171,8 @@ class DispatchedCITests(unittest.TestCase):
         github.files.append(dict(filename="Formula/new-tool.rb", status="added"))
         with patch.object(ci.subprocess, "run"), patch.object(ci.subprocess, "check_output", return_value=SHA):
             self.assertEqual(ci.prepare(github, 3, SHA, Path("/tap")), dict(
-                formulae=["lynnswap/tap/privateheaderkit", "lynnswap/tap/new-tool"],
-                added_formulae=["lynnswap/tap/new-tool"]))
+                formulae=["lynns-lab/tap/privateheaderkit", "lynns-lab/tap/new-tool"],
+                added_formulae=["lynns-lab/tap/new-tool"]))
 
 
 if __name__ == "__main__":

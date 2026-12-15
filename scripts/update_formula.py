@@ -13,10 +13,10 @@ from urllib.request import urlopen
 
 from approved_bottles import CandidateError, GitHub, XCODE_ARCHIVE, formula_literal, upstream_signed_recipe
 
-SOURCE = "lynnswap/XcodeMCPKit"
+SOURCE = "lynns-lab/XcodeMCPKit"
 FORMULA = "Formula/xcode-mcpkit.rb"
 BRANCH_PREFIX = "codex/release-xcode-mcpkit-"
-BINARY_SOURCE = "lynnswap/swift-build"
+BINARY_SOURCE = "lynns-lab/swift-build"
 BINARY_FORMULA = "Formula/custom-xcode-build-service.rb"
 BINARY_ARCHIVE = "custom-xcode-build-service-darwin-arm64.tar.gz"
 TOOLS = {SOURCE: "xcode-mcpkit", BINARY_SOURCE: "custom-xcode-build-service"}
@@ -65,11 +65,16 @@ def prepared_formula(source, tag, sha, source_digest, formula_digest):
         return formula
     entry = source.api(f"contents/Homebrew/xcode-mcpkit.rb.in?ref={sha}")
     template = base64.b64decode(entry["content"]).decode("utf-8")
-    formula = (template.replace("__EXPLICIT_VERSION__\n", "")
-               .replace("__VERSION__", tag.removeprefix("v"))
-               .replace("__REPOSITORY__", SOURCE).replace("__SHA256__", source_digest))
+    template = (template.replace("__EXPLICIT_VERSION__\n", "")
+                .replace("__VERSION__", tag.removeprefix("v")).replace("__SHA256__", source_digest))
+    # Outstanding source drafts were approved before the transfer. Only the
+    # rendered recipe keeps the original owner, never the GitHub API target.
+    formula = template.replace("__REPOSITORY__", SOURCE)
     if hashlib.sha256(formula.encode()).hexdigest() != formula_digest:
-        raise CandidateError("The source recipe differs from the approved Formula.")
+        formula = template.replace("__REPOSITORY__", "lynnswap/XcodeMCPKit")
+        if (formula_literal(formula, "url") != f"https://github.com/lynnswap/XcodeMCPKit/archive/refs/tags/{tag}.tar.gz"
+                or hashlib.sha256(formula.encode()).hexdigest() != formula_digest):
+            raise CandidateError("The source recipe differs from the approved Formula.")
     if upstream_signed_recipe(formula):
         _, assets = published_binary(source, tag, sha)
         archive = assets[XCODE_ARCHIVE]
@@ -87,10 +92,18 @@ def prepared_formula(source, tag, sha, source_digest, formula_digest):
     return formula
 
 
+def matches_archive_url(url, published):
+    # Immutable swift-build recipes keep their original URL after GitHub
+    # updates the release asset URL. The tag, filename and digest must still match.
+    return url == published or url == published.replace(
+        f"https://github.com/{BINARY_SOURCE}/", "https://github.com/lynnswap/swift-build/", 1)
+
+
 def verify_binary_formula(formula, tag, url, digest):
     if formula_version(formula) != tuple(map(int, tag.removeprefix("v").split("."))):
         raise CandidateError("The downloaded Formula's version differs from the requested release.")
-    if formula_literal(formula, "url") != url or (formula_literal(formula, "sha256") or "").lower() != digest:
+    if (not matches_archive_url(formula_literal(formula, "url"), url)
+            or (formula_literal(formula, "sha256") or "").lower() != digest):
         raise CandidateError("The Formula's URL or SHA-256 differs from the requested binary archive.")
 
 

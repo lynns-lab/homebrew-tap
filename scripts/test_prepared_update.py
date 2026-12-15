@@ -11,12 +11,12 @@ import prepared_update as discovery
 
 def formula(tag):
     return dict(content=base64.b64encode(
-        f'class Privateheaderkit < Formula\n  url "https://github.com/lynnswap/PrivateHeaderKit/archive/refs/tags/{tag}.tar.gz"\nend\n'.encode()
+        f'class Privateheaderkit < Formula\n  url "https://github.com/lynns-lab/PrivateHeaderKit/archive/refs/tags/{tag}.tar.gz"\nend\n'.encode()
     ).decode())
 
 
 class FakeGitHub:
-    repository = "lynnswap/PrivateHeaderKit"
+    repository = "lynns-lab/PrivateHeaderKit"
     def __init__(self, tag="v0.7.0", tags=None, pulls=None):
         self.formula = formula(tag)
         self.tags = tags or ["v0.7.1"]
@@ -62,23 +62,23 @@ class PreparedUpdateTests(unittest.TestCase):
         self.assertEqual(candidate(FakeGitHub(), source)["latest"], "v0.10.0")
 
     def test_existing_latest_proposal_waits_for_review_without_starting_writer(self):
-        pull = dict(number=18, head=dict(sha="a" * 40, repo=dict(full_name="lynnswap/homebrew-tap")))
+        pull = dict(number=18, head=dict(sha="a" * 40, repo=dict(full_name="lynns-lab/homebrew-tap")))
         with patch.object(discovery, "GitHub", return_value=FakeGitHub(tag="v0.7.1")):
             value = candidate(FakeGitHub(pulls=[pull]), FakeGitHub())
         self.assertFalse(value["update"])
         self.assertEqual(value["pull_request"], 18)
 
     def test_older_proposal_does_not_hide_a_newer_tag(self):
-        pull = dict(number=18, head=dict(sha="a" * 40, repo=dict(full_name="lynnswap/homebrew-tap")))
+        pull = dict(number=18, head=dict(sha="a" * 40, repo=dict(full_name="lynns-lab/homebrew-tap")))
         with patch.object(discovery, "GitHub", return_value=FakeGitHub(tag="v0.7.1")):
             value = candidate(FakeGitHub(pulls=[pull]), FakeGitHub(tags=["v0.7.2"]))
         self.assertTrue(value["update"])
 
     def test_unrelated_source_recipe_does_not_block_discovery(self):
-        pull = dict(number=18, head=dict(sha="a" * 40, repo=dict(full_name="lynnswap/homebrew-tap")))
+        pull = dict(number=18, head=dict(sha="a" * 40, repo=dict(full_name="lynns-lab/homebrew-tap")))
         proposed = FakeGitHub()
         proposed.formula = dict(content=base64.b64encode(
-            '  url "https://github.com/lynnswap/PrivateHeaderKit/archive/refs/tags/v0.7.0.zip"\n'.encode()).decode())
+            '  url "https://github.com/lynns-lab/PrivateHeaderKit/archive/refs/tags/v0.7.0.zip"\n'.encode()).decode())
         with patch.object(discovery, "GitHub", return_value=proposed):
             self.assertTrue(candidate(FakeGitHub(pulls=[pull]), FakeGitHub())["update"])
 
@@ -94,7 +94,7 @@ class PreparedUpdateTests(unittest.TestCase):
         self.assertTrue(candidate(tap, FakeGitHub())["update"])
 
     def test_invalid_encoded_or_binary_proposals_do_not_block_discovery(self):
-        pull = dict(number=18, head=dict(sha="a" * 40, repo=dict(full_name="lynnswap/homebrew-tap")))
+        pull = dict(number=18, head=dict(sha="a" * 40, repo=dict(full_name="lynns-lab/homebrew-tap")))
         for content in ("A", base64.b64encode(b"\xff").decode()):
             proposed = FakeGitHub()
             proposed.formula = dict(content=content)
@@ -113,7 +113,7 @@ class PreparedUpdateTests(unittest.TestCase):
             candidate(tap, FakeGitHub())
 
     def test_non_file_proposals_are_not_source_updates(self):
-        pull = dict(number=18, head=dict(sha="a" * 40, repo=dict(full_name="lynnswap/homebrew-tap")))
+        pull = dict(number=18, head=dict(sha="a" * 40, repo=dict(full_name="lynns-lab/homebrew-tap")))
         entries = [dict(type="symlink", target="missing.rb"), dict(type="submodule"), [], dict(content=None)]
         for entry in entries:
             proposed = FakeGitHub()
@@ -133,7 +133,7 @@ class PreparedUpdateTests(unittest.TestCase):
         self.assertTrue(candidate(tap, FakeGitHub())["update"])
 
     def test_invalid_formula_and_api_failures_are_not_reported_as_no_update(self):
-        self.assertIsNone(discovery.source_tag(formula("v0.7.1-beta.1"), "lynnswap/PrivateHeaderKit"))
+        self.assertIsNone(discovery.source_tag(formula("v0.7.1-beta.1"), "lynns-lab/PrivateHeaderKit"))
         tap = FakeGitHub()
         with patch.object(tap, "api", side_effect=discovery.CandidateError("Forbidden")):
             with self.assertRaisesRegex(discovery.CandidateError, "Forbidden"):
@@ -143,10 +143,10 @@ class PreparedUpdateTests(unittest.TestCase):
 class MultipleToolDiscoveryTests(unittest.TestCase):
     def test_plain_service_tags_are_detected_and_legacy_tags_are_ignored(self):
         source = FakeGitHub(tags=["custom-v9.0.0", "v0.3.0", "v0.4.0-beta.1"])
-        source.repository = "lynnswap/PrivateHeaderKit"
+        source.repository = "lynns-lab/PrivateHeaderKit"
         tap = FakeGitHub()
         tap.formula = dict(content=base64.b64encode(
-            b'  url "https://github.com/lynnswap/PrivateHeaderKit/archive/refs/tags/v0.2.7.tar.gz"\n').decode())
+            b'  url "https://github.com/lynns-lab/PrivateHeaderKit/archive/refs/tags/v0.2.7.tar.gz"\n').decode())
         value = discovery.candidate(tap, source, "Formula/privateheaderkit.rb")
         self.assertTrue(value["update"])
         self.assertEqual(value["latest"], "v0.3.0")
@@ -156,7 +156,7 @@ class MultipleToolDiscoveryTests(unittest.TestCase):
         tap.api = lambda path: [dict(path="Formula/privateheaderkit.rb")]
         with patch.object(discovery, "GitHub") as github, patch.object(discovery, "candidate", return_value=dict(update=False)) as check:
             self.assertFalse(discovery.candidates(tap)["update"])
-            github.assert_called_once_with("lynnswap/PrivateHeaderKit")
+            github.assert_called_once_with("lynns-lab/PrivateHeaderKit")
             self.assertEqual(check.call_args.args[2], "Formula/privateheaderkit.rb")
 
     def test_one_tool_update_starts_maintenance_for_the_configured_tools(self):
@@ -172,21 +172,21 @@ class SourceNotificationTests(unittest.TestCase):
     def setUp(self):
         self.tap = FakeGitHub()
         self.tap.formula = dict(content=base64.b64encode(
-            b'  url "https://github.com/lynnswap/PrivateHeaderKit/archive/refs/tags/v0.3.3.tar.gz"\n').decode())
+            b'  url "https://github.com/lynns-lab/PrivateHeaderKit/archive/refs/tags/v0.3.3.tar.gz"\n').decode())
         self.source = FakeGitHub(tags=["v0.3.4"])
-        self.source.repository = "lynnswap/PrivateHeaderKit"
+        self.source.repository = "lynns-lab/PrivateHeaderKit"
 
     def test_registered_public_stable_tag_starts_an_immediate_update(self):
         with patch.object(discovery, "GitHub", return_value=self.source) as github:
             result = discovery.notified_candidate(self.tap, self.source.repository, "v0.3.4")
-        github.assert_called_once_with("lynnswap/PrivateHeaderKit")
+        github.assert_called_once_with("lynns-lab/PrivateHeaderKit")
         self.assertTrue(result["update"])
         self.assertTrue(result["priority_update"])
         self.assertEqual(set(result["formulae"]), {"Formula/privateheaderkit.rb"})
 
     def test_unregistered_source_and_unstable_or_missing_tags_never_access_source(self):
-        for repo, tag in (("other/project", "v0.3.4"), ("lynnswap/swift-build", "v0.4.0"), ("lynnswap/PrivateHeaderKit", "v0.3.5-rc.1"),
-                          ("lynnswap/PrivateHeaderKit", "custom-v0.3.4"), ("lynnswap/PrivateHeaderKit", None)):
+        for repo, tag in (("other/project", "v0.3.4"), ("lynns-lab/swift-build", "v0.4.0"), ("lynns-lab/PrivateHeaderKit", "v0.3.5-rc.1"),
+                          ("lynns-lab/PrivateHeaderKit", "custom-v0.3.4"), ("lynns-lab/PrivateHeaderKit", None)):
             with self.subTest(repo=repo, tag=tag), patch.object(discovery, "GitHub") as github:
                 with self.assertRaises(discovery.CandidateError):
                     discovery.notified_candidate(self.tap, repo, tag)
@@ -202,15 +202,15 @@ class SourceNotificationTests(unittest.TestCase):
 
     def test_repeated_notification_of_an_already_published_formula_does_not_start_writer(self):
         self.tap.formula = dict(content=base64.b64encode(
-            b'  url "https://github.com/lynnswap/PrivateHeaderKit/archive/refs/tags/v0.3.4.tar.gz"\n').decode())
+            b'  url "https://github.com/lynns-lab/PrivateHeaderKit/archive/refs/tags/v0.3.4.tar.gz"\n').decode())
         with patch.object(discovery, "GitHub", return_value=self.source):
             self.assertFalse(discovery.notified_candidate(self.tap, self.source.repository, "v0.3.4")["update"])
 
     def test_cli_emits_priority_only_after_public_tag_validation(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "outputs"
-            args = ["prepared_update", "--repo", "lynnswap/homebrew-tap", "--source-repository",
-                    "lynnswap/PrivateHeaderKit", "--source-tag", "v0.3.4", "--github-output", str(output)]
+            args = ["prepared_update", "--repo", "lynns-lab/homebrew-tap", "--source-repository",
+                    "lynns-lab/PrivateHeaderKit", "--source-tag", "v0.3.4", "--github-output", str(output)]
             with patch("sys.argv", args), patch.object(discovery, "GitHub", side_effect=[self.tap, self.source]), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(discovery.main(), 0)
             self.assertEqual(output.read_text(), "update=true\npriority_update=true\n")

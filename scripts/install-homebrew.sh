@@ -48,7 +48,7 @@ do
       shift 2
       ;;
     --help | -h)
-      echo "Install lynnswap/tap/${formula} with Homebrew and migrate its standalone entry points."
+      echo "Install lynns-lab/tap/${formula} with Homebrew and migrate its standalone entry points."
       echo 'Options: --dry-run (report without changing files or running Homebrew)'
       if [[ "${formula}" != custom-xcode-build-service ]]
       then
@@ -90,7 +90,7 @@ verify_command()
 }
 if "${dry_run}"
 then
-  echo "Would install lynnswap/tap/${formula}, verify it, then migrate recognized standalone entry points."
+  echo "Would install ${formula} from its existing tap or lynns-lab/tap, verify it, then migrate recognized standalone entry points."
   if [[ "${formula}" == custom-xcode-build-service ]]
   then
     echo "Would ask the installed CLI to migrate its owned standalone selection and command link in ${HOME}."
@@ -121,21 +121,30 @@ fi
 command -v brew >/dev/null 2>&1 || fail 'Homebrew is required. Install it from https://brew.sh, then rerun this installer.'
 brew_root=$(brew --prefix)
 brew_root=$(cd "${brew_root}" && pwd -P)
+# Homebrew records the tap name locally even when the remote owner changes.
+qualified_formula="lynns-lab/tap/${formula}"
+installed=$(brew list --formula --full-name)
+taps=$(brew tap)
+if grep -Fxq "lynnswap/tap/${formula}" <<<"${installed}" ||
+  { grep -Fxq 'lynnswap/tap' <<<"${taps}" && ! grep -Fxq 'lynns-lab/tap' <<<"${taps}"; }
+then
+  qualified_formula="lynnswap/tap/${formula}"
+fi
 # opt exists even for an unlinked keg. Read Homebrew's linked-keg registry so
 # interrupted first installs keep deferring links, while linked upgrades retain
 # Homebrew's normal linking and failure behavior.
 if [[ -L "${brew_root}/var/homebrew/linked/${formula}" ]]
 then
-  brew install "lynnswap/tap/${formula}"
+  brew install "${qualified_formula}"
 else
-  brew install --skip-link "lynnswap/tap/${formula}"
+  brew install --skip-link "${qualified_formula}"
 fi
-opt=$(brew --prefix "lynnswap/tap/${formula}")
+opt=$(brew --prefix "${qualified_formula}")
 case "${opt}" in /*) ;; *) fail "Homebrew returned a non-absolute prefix: ${opt}" ;; esac
 if [[ "${formula}" == custom-xcode-build-service ]]
 then
   verify_command "${opt}/bin/custom-xcode-build-service" --version
-  brew link "lynnswap/tap/${formula}"
+  brew link "${qualified_formula}"
   exec "${opt}/bin/custom-xcode-build-service" __migrate-standalone
 fi
 case "${formula}" in
@@ -173,7 +182,7 @@ case "${formula}" in
   *) ;;
 esac
 [[ -d "${bindir}" ]] || {
-  brew link "lynnswap/tap/${formula}"
+  brew link "${qualified_formula}"
   echo "Installed ${formula} with Homebrew; no standalone entry points found."
   exit 0
 }
@@ -222,7 +231,7 @@ do
   links+=("${target}")
 done
 [[ "${#paths[@]}" -gt 0 ]] || {
-  brew link "lynnswap/tap/${formula}"
+  brew link "${qualified_formula}"
   echo "Installed ${formula} with Homebrew; no migration needed."
   exit 0
 }
@@ -289,7 +298,7 @@ do
     ln -s "${links[i]}" "${path}"
   fi
 done
-brew link "lynnswap/tap/${formula}"
+brew link "${qualified_formula}"
 # Homebrew can already consider a keg linked after an interrupted migration.
 for ((i = 0; i < ${#paths[@]}; i++))
 do

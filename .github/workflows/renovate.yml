@@ -73,12 +73,12 @@ jobs:
       - name: Remove the hourly PR throttle for a verified release notification
         if: needs.candidate.outputs.priority_update == 'true'
         run: echo 'RENOVATE_PR_HOURLY_LIMIT=0' >> "$GITHUB_ENV"
+      - uses: ./.github/renovate
       - name: Propose configured Formula updates
-        uses: renovatebot/github-action@6d26fcf0275dc65624cbc3d51fe78bc773f98321 # v46.3.6
-        with:
-          configurationFile: .github/renovate-config.json
-          token: ${{ github.token }}
-          renovate-image: ghcr.io/renovatebot/renovate:44.124.2@sha256:aa912e916788c5f594cf92f99a7bc01697bbaf4c77fce68e9dcef6c1bbd730b9
+        env:
+          RENOVATE_CONFIG_FILE: .github/renovate-config.json
+          RENOVATE_TOKEN: ${{ github.token }}
+        run: renovate
 
   dispatch-ci:
     needs: [candidate, renovate]

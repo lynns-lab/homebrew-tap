@@ -21,7 +21,7 @@ class BottleTagTests(unittest.TestCase):
         entry = {
             "formula": {"name": name, "tap_git_revision": "a" * 40},
             "bottle": {
-                "root_url": "https://github.com/lynnswap/homebrew-tap/releases/download/xcode-mcpkit-0.3.1",
+                "root_url": "https://github.com/lynns-lab/homebrew-tap/releases/download/xcode-mcpkit-0.3.1",
                 "rebuild": rebuild,
                 "tags": {tag: {
                     "filename": filename.replace("--", "-"),
@@ -31,23 +31,23 @@ class BottleTagTests(unittest.TestCase):
                 }},
             },
         }
-        metadata = {f"lynnswap/tap/{name}": entry}
+        metadata = {f"lynns-lab/tap/{name}": entry}
         path = self.directory / f"{name}--0.3.1.{tag}.bottle.json"
         path.write_text(json.dumps(metadata))
         return path, metadata
 
     def test_native_bottle_keeps_tested_bytes_and_build_record_under_macos_26_tag(self):
         path, original = self.bottle()
-        old_tag = original["lynnswap/tap/xcode-mcpkit"]["bottle"]["tags"]["arm64_golden_gate"]
+        old_tag = original["lynns-lab/tap/xcode-mcpkit"]["bottle"]["tags"]["arm64_golden_gate"]
         content = (self.directory / old_tag["local_filename"]).read_bytes()
         register_bottles(self.directory)
 
-        entry = json.loads(next(self.directory.glob("*.bottle.json")).read_text())["lynnswap/tap/xcode-mcpkit"]
+        entry = json.loads(next(self.directory.glob("*.bottle.json")).read_text())["lynns-lab/tap/xcode-mcpkit"]
         tag = entry["bottle"]["tags"]["arm64_tahoe"]
         self.assertEqual((self.directory / tag["local_filename"]).read_bytes(), content)
         self.assertEqual(tag["sha256"], hashlib.sha256(content).hexdigest())
         self.assertEqual(tag["tab"], old_tag["tab"])
-        self.assertEqual(entry["formula"], original["lynnswap/tap/xcode-mcpkit"]["formula"])
+        self.assertEqual(entry["formula"], original["lynns-lab/tap/xcode-mcpkit"]["formula"])
         self.assertEqual(tag["filename"], "xcode-mcpkit-0.3.1.arm64_tahoe.bottle.tar.gz")
         self.assertFalse(path.exists())
         self.assertFalse((self.directory / old_tag["local_filename"]).exists())
@@ -61,7 +61,7 @@ class BottleTagTests(unittest.TestCase):
     def test_native_bottle_preserves_its_rebuild_number(self):
         self.bottle(rebuild=1)
         register_bottles(self.directory)
-        entry = json.loads(next(self.directory.glob("*.bottle.json")).read_text())["lynnswap/tap/xcode-mcpkit"]
+        entry = json.loads(next(self.directory.glob("*.bottle.json")).read_text())["lynns-lab/tap/xcode-mcpkit"]
         tag = entry["bottle"]["tags"]["arm64_tahoe"]
         self.assertEqual(entry["bottle"]["rebuild"], 1)
         self.assertEqual(tag["filename"], "xcode-mcpkit-0.3.1.arm64_tahoe.bottle.1.tar.gz")
