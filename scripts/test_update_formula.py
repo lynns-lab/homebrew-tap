@@ -124,6 +124,10 @@ class UpdateFormulaTests(unittest.TestCase):
             with self.subTest(arguments=arguments), self.assertRaises(CandidateError):
                 self.prepared(**arguments)
 
+    def test_pre_transfer_draft_keeps_its_approved_recipe(self):
+        approved = FORMULA.replace(update.SOURCE, "lynnswap/XcodeMCPKit")
+        self.assertEqual(self.prepared(formula_digest=hashlib.sha256(approved.encode()).hexdigest()), approved)
+
     def test_other_repositories_unstable_tags_and_moved_tags_cannot_propose(self):
         source = Source()
         source.repository = "other/repository"
@@ -272,6 +276,13 @@ class BinaryUpdateTests(unittest.TestCase):
         self.assertNotIn("Bottle CI", pull["body"])
         self.assertEqual(update.propose(tap, TAG, SHA, source.formula, source.repository)["status"], "existing-pr")
 
+    def test_verified_binary_recipe_can_retain_the_original_repository_url(self):
+        source = BinarySource()
+        source.formula = source.formula.replace(source.repository, "lynnswap/swift-build")
+        source.formula_digest = hashlib.sha256(source.formula.encode()).hexdigest()
+        source.release["assets"][1]["digest"] = "sha256:" + source.formula_digest
+        self.assertEqual(self.prepared(source), source.formula)
+
     def test_unpublished_or_different_binary_release_is_not_proposed(self):
         for mutation in (lambda r: r.update(draft=True), lambda r: r.update(prerelease=True),
                          lambda r: r.update(target_commitish=MAIN),
@@ -313,7 +324,8 @@ class BinaryUpdateTests(unittest.TestCase):
                 github.assert_called_once_with(source.repository)
 
     def test_the_requested_version_cannot_reference_another_binary_archive(self):
-        for before, after in ((f"/download/{TAG}/", "/download/v1.2.2/"), (SOURCE_DIGEST, "0" * 64)):
+        for before, after in ((f"/download/{TAG}/", "/download/v1.2.2/"), (SOURCE_DIGEST, "0" * 64),
+                              (update.BINARY_SOURCE, "other/swift-build")):
             with self.subTest(before=before):
                 source = BinarySource()
                 source.formula = source.formula.replace(before, after)

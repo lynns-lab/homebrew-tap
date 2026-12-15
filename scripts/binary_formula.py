@@ -10,7 +10,7 @@ import sys
 
 from approved_bottles import CandidateError, GitHub, formula_revision
 from dispatched_ci import native_proposal
-from update_formula import BINARY_ARCHIVE, BINARY_FORMULA, BINARY_SOURCE, published_binary
+from update_formula import BINARY_ARCHIVE, BINARY_FORMULA, BINARY_SOURCE, matches_archive_url, published_binary
 
 
 def require_binary_only(files):
@@ -40,7 +40,7 @@ def verify(github, number, head, tap_root, *, source_tag=None, source_sha=None):
     source = GitHub(BINARY_SOURCE)
     item, assets = published_binary(source, tag, source_sha or None)
     asset = assets[BINARY_ARCHIVE]
-    if (info["urls"]["stable"]["url"] != asset["browser_download_url"]
+    if (not matches_archive_url(info["urls"]["stable"]["url"], asset["browser_download_url"])
             or "sha256:" + info["urls"]["stable"]["checksum"] != asset["digest"]):
         raise CandidateError("The Formula must install the published binary URL and checksum.")
     brew("style", formula)

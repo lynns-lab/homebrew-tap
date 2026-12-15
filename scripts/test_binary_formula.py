@@ -101,7 +101,8 @@ class BinaryFormulaTests(unittest.TestCase):
         source = BinarySource()
         asset = source.release["assets"][0]
         metadata = dict(versions=dict(stable="1.2.3"), urls=dict(stable=dict(
-            url=asset["browser_download_url"], checksum=SOURCE_DIGEST)))
+            url=asset["browser_download_url"].replace(source.repository, "lynnswap/swift-build"),
+            checksum=SOURCE_DIGEST)))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "libexec").mkdir()
