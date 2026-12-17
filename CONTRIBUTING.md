@@ -8,13 +8,12 @@ must be public before bottle CI runs.
 
 The shared **brew test-bot** workflow checks changed formulae. PrivateHeaderKit builds from source. XcodeMCPKit bottles the signed archive
 published for mise. Custom Xcode Build Service installs its upstream binary directly.
-PrivateHeaderKit builds on Apple Silicon macOS 26 with Xcode 26.6, matching its
+PrivateHeaderKit builds on Apple Silicon macOS 27 with Xcode 27.0, matching its
 source release's published-bottle verification. Custom Xcode Build Service is
 installed on macOS 26 from the same archive that mise uses. The source repository
 owns compilation and Xcode compatibility checks.
-Each tool documents its own requirements. Keep Formulae requiring
-different builders in separate PRs; `scripts/formula_builder.py` selects the
-builder from the changed Formula paths.
+Each tool documents its own requirements. Keep each Formula in a separate PR.
+`scripts/formula_builder.py` selects the builder and installation checks for that Formula.
 
 For PrivateHeaderKit, use the verified `privateheaderkit.rb` from its release
 workflow and follow the owning project's
