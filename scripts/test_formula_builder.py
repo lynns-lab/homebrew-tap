@@ -15,8 +15,15 @@ class FormulaBuilderTests(unittest.TestCase):
     def test_custom_service_installs_the_upstream_binary_on_macos_26(self):
         self.assertEqual(builder([dict(filename="Formula/custom-xcode-build-service.rb", status="added")])["runner"], "macos-26")
 
-    def test_existing_privateheaderkit_delivery_keeps_its_macos_26_bottle(self):
-        self.assertEqual(builder([dict(filename="Formula/privateheaderkit.rb", status="modified")])["runner"], "macos-26")
+    def test_privateheaderkit_builds_on_macos_27_without_xcodemcpkit_retagging(self):
+        value = builder([dict(filename="Formula/privateheaderkit.rb", status="modified")])
+        self.assertEqual(value["runner"], "xcode-27")
+        self.assertEqual(value["xcode_mcpkit"], "false")
+
+    def test_privateheaderkit_and_xcodemcpkit_use_different_bottle_tags(self):
+        with self.assertRaises(CandidateError):
+            builder([dict(filename=f"Formula/{name}.rb", status="modified")
+                     for name in ("privateheaderkit", "xcode-mcpkit")])
 
     def test_mixed_build_environments_require_separate_formula_prs(self):
         with self.assertRaises(CandidateError):

@@ -16,15 +16,9 @@ BUILDERS = {
 
 def builder(files):
     paths = {item["filename"] for item in files if formula_path(item["filename"]) and item["status"] != "removed"}
-    if "Formula/custom-xcode-build-service.rb" in paths and len(paths) > 1:
-        raise CandidateError("Submit the upstream binary Formula separately from bottle-building Formulae.")
-    runners = {
-        "xcode-27" if path == "Formula/xcode-mcpkit.rb" else "macos-26"
-        for path in paths
-    }
-    if len(runners) > 1:
-        raise CandidateError("Submit Formulae requiring different build environments in separate PRs.")
-    runner = next(iter(runners), "macos-26")
+    if len(paths) > 1:
+        raise CandidateError("Submit each Formula in a separate PR so its bottle and installation checks run independently.")
+    runner = "xcode-27" if paths & {"Formula/xcode-mcpkit.rb", "Formula/privateheaderkit.rb"} else "macos-26"
     return dict(runner=runner, developer_dir=BUILDERS[runner],
                 custom_service="true" if "Formula/custom-xcode-build-service.rb" in paths else "false",
                 xcode_mcpkit="true" if "Formula/xcode-mcpkit.rb" in paths else "false")
