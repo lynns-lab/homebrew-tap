@@ -80,12 +80,12 @@ jobs:
           PULL_REQUEST: ${{ github.event.pull_request.number || inputs.pull_request }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
         run: |
-          args=()
+          set --
           if [[ -n "$PULL_REQUEST" ]]; then
-            args+=(--pr "$PULL_REQUEST" --head "$HEAD_SHA")
+            set -- --pr "$PULL_REQUEST" --head "$HEAD_SHA"
           fi
           python3 scripts/formula_builder.py --repo "$GITHUB_REPOSITORY" \
-            --github-output "$GITHUB_OUTPUT" "${args[@]}"
+            --github-output "$GITHUB_OUTPUT" "$@"
 
   test-bot:
     needs: select-builder
