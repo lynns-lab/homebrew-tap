@@ -36,7 +36,9 @@ concurrency:
 jobs:
   update:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ github.repository_id == '1390675446' && github.repository_owner_id == '350999201' &&
+          'xcode-runnerkit-public' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     permissions:
       contents: write
@@ -49,6 +51,8 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
+      - uses: ./.github/setup-vm-tools
+        if: runner.environment == 'self-hosted'
       - name: Verify and propose the prepared source recipe
         id: formula
         env:
@@ -67,7 +71,9 @@ jobs:
   dispatch-ci:
     needs: update
     if: needs.update.outputs.pull_request != '' && inputs.source_repository != 'lynns-lab/swift-build'
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ github.repository_id == '1390675446' && github.repository_owner_id == '350999201' &&
+          'xcode-runnerkit-public' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       actions: write
@@ -78,6 +84,8 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
+      - uses: ./.github/setup-vm-tools
+        if: runner.environment == 'self-hosted'
       - name: Start bottle CI for the exact release proposal
         env:
           GH_TOKEN: ${{ github.token }}
@@ -102,7 +110,9 @@ jobs:
 
   merge-binary:
     needs: [update, verify-binary]
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ github.repository_id == '1390675446' && github.repository_owner_id == '350999201' &&
+          'xcode-runnerkit-public' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     environment: homebrew-publish
     permissions:
@@ -114,6 +124,8 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
+      - uses: ./.github/setup-vm-tools
+        if: runner.environment == 'self-hosted'
       - name: Merge only the tested Formula revision
         env:
           GH_TOKEN: ${{ github.token }}

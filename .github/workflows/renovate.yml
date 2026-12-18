@@ -24,7 +24,9 @@ concurrency:
 jobs:
   candidate:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ github.repository_id == '1390675446' && github.repository_owner_id == '350999201' &&
+          'xcode-runnerkit-public' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -37,6 +39,8 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
+      - uses: ./.github/setup-vm-tools
+        if: runner.environment == 'self-hosted'
       - name: Check for an unproposed public source tag
         id: proposal
         env:
@@ -85,7 +89,9 @@ jobs:
     if: >-
       always() && needs.candidate.result == 'success' &&
       (needs.renovate.result == 'success' || needs.renovate.result == 'skipped')
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ github.repository_id == '1390675446' && github.repository_owner_id == '350999201' &&
+          'xcode-runnerkit-public' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       actions: write
@@ -96,6 +102,8 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
+      - uses: ./.github/setup-vm-tools
+        if: runner.environment == 'self-hosted'
       - name: Start read-only CI for pinned native proposals
         env:
           GH_TOKEN: ${{ github.token }}
