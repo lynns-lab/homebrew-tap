@@ -54,7 +54,9 @@ jobs:
   select-builder:
     if: >-
       github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["lynnswap","github-actions[bot]"]'), github.event.pull_request.user.login))
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ github.repository_id == '1390675446' && github.repository_owner_id == '350999201' &&
+          'xcode-runnerkit-public' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -69,6 +71,8 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
+      - uses: ./.github/setup-vm-tools
+        if: runner.environment == 'self-hosted'
       - name: Select the Formula build environment
         id: builder
         env:
