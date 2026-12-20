@@ -1,5 +1,9 @@
 # Contributing to the tap
 
+Automated formula checks and bottle publication only accept pull requests
+from branches in this repository opened by `lynnswap` or `github-actions[bot]`.
+For a change from a fork, run the checks locally.
+
 ## Formulae
 
 Add or update each tool in its own `Formula/<name>.rb` pull request. Keep build

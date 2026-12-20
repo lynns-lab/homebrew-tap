@@ -1,6 +1,11 @@
 # Lynn’s Lab Homebrew tap
 
-Choose the tool you want to install. Each command adds the tap automatically.
+Each install command adds the tap automatically. If you have used the tap before,
+check `brew list --formula --full-name` for the tool's installed name and reuse
+the tap shown there.
+
+If `brew tap` lists `lynnswap/tap` but not `lynns-lab/tap`, use
+`lynnswap/tap` in the commands below to avoid adding the same tap twice.
 
 | Tool | Install |
 | --- | --- |
