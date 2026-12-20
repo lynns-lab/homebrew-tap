@@ -1,10 +1,17 @@
 # Lynn’s Lab Homebrew tap
 
-Homebrew formulae for lynnswap's command-line tools.
+Choose the tool you want to install. Each command adds the tap automatically.
 
-- [privateheaderkit](https://github.com/lynns-lab/PrivateHeaderKit)
-- [custom-xcode-build-service](https://github.com/lynns-lab/swift-build)
+| Tool | Install |
+| --- | --- |
+| [Custom Xcode Build Service](https://github.com/lynns-lab/swift-build/tree/main/Utilities/CustomXcodeBuildService) | `brew install lynns-lab/tap/custom-xcode-build-service` |
+| [PrivateHeaderKit](https://github.com/lynns-lab/PrivateHeaderKit) | `brew install lynns-lab/tap/privateheaderkit` |
+| [XcodeMCPKit](https://github.com/lynns-lab/XcodeMCPKit) | `brew install lynns-lab/tap/xcode-mcpkit` |
 
-See each repository for installation, usage, and requirements.
+If you installed a tool outside Homebrew, follow its migration guide first.
+[Custom Xcode Build Service](https://github.com/lynns-lab/swift-build/blob/main/Utilities/CustomXcodeBuildService/GUIDE.md#migrate-from-a-standalone-installation),
+[PrivateHeaderKit](https://github.com/lynns-lab/PrivateHeaderKit/blob/main/Docs/installation.md#move-from-the-standalone-installer),
+and [XcodeMCPKit](https://github.com/lynns-lab/XcodeMCPKit#install) each handle existing installations differently.
 
-For tap contributions and maintenance, see [CONTRIBUTING.md](CONTRIBUTING.md).
+To see which executables a formula installed, run `brew list` with its name,
+for example `brew list xcode-mcpkit`.
