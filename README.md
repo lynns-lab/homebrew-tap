@@ -18,5 +18,9 @@ If you installed a tool outside Homebrew, follow its migration guide first.
 [PrivateHeaderKit](https://github.com/lynns-lab/PrivateHeaderKit/blob/main/Docs/installation.md#move-from-the-standalone-installer),
 and [XcodeMCPKit](https://github.com/lynns-lab/XcodeMCPKit#install) each handle existing installations differently.
 
+If you already use a standalone `xcode-mcp-server`, wait until the formula
+provides that command before migrating. A version that installs only
+`xcode-mcp-proxy-server` cannot replace the newer server and its helper.
+
 To see which executables a formula installed, run `brew list` with its name,
 for example `brew list xcode-mcpkit`.
