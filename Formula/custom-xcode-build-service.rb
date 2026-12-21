@@ -1,8 +1,8 @@
 class CustomXcodeBuildService < Formula
   desc "Select a custom Swift Build service for Xcode"
   homepage "https://github.com/lynns-lab/swift-build"
-  url "https://github.com/lynns-lab/swift-build/releases/download/v0.6.0/custom-xcode-build-service-darwin-arm64.tar.gz"
-  sha256 "493ed19e10a27f20bc91118fe5fec90633568d7c5823ef839245627e3bcc2b51"
+  url "https://github.com/lynns-lab/swift-build/releases/download/v0.6.1/custom-xcode-build-service-darwin-arm64.tar.gz"
+  sha256 "cbedadede00b905b28641afa2952743708a472162cc2599d56d97af233ccfd64"
   license "Apache-2.0" => { with: "Swift-exception" }
 
   depends_on arch: :arm64
