@@ -81,8 +81,11 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
         run: |
           set --
+          if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+            set -- --public-vm
+          fi
           if [[ -n "$PULL_REQUEST" ]]; then
-            set -- --pr "$PULL_REQUEST" --head "$HEAD_SHA"
+            set -- "$@" --pr "$PULL_REQUEST" --head "$HEAD_SHA"
           fi
           python3 scripts/formula_builder.py --repo "$GITHUB_REPOSITORY" \
             --github-output "$GITHUB_OUTPUT" "$@"
@@ -102,6 +105,15 @@ jobs:
       contents: read
       pull-requests: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: runner.environment == 'self-hosted'
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: ./.github/setup-vm-tools
+        if: runner.environment == 'self-hosted'
+        with:
+          homebrew: 'true'
       - name: Set up Homebrew
         id: set-up-homebrew
         uses: Homebrew/actions/setup-homebrew@e99025eb970cfa124b8284a35463d87426917478 # 2026.09.28.1
@@ -116,7 +128,7 @@ jobs:
           restore-keys: macos-arm64-rubygems-
 
       - name: Prepare trusted CI scripts
-        if: github.event_name == 'workflow_dispatch' || needs.select-builder.outputs.runner == 'xcode-27'
+        if: github.event_name == 'workflow_dispatch' || needs.select-builder.outputs.xcode_mcpkit == 'true'
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}
         run: |
@@ -190,7 +202,9 @@ jobs:
     name: Install the XcodeMCPKit bottle
     needs: [select-builder, test-bot]
     if: needs.select-builder.outputs.xcode_mcpkit == 'true' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
-    runs-on: xcode-27
+    runs-on: >-
+      ${{ github.repository_id == '1390675446' && github.repository_owner_id == '350999201' &&
+          'xcode-runnerkit-public' || 'xcode-27' }}
     timeout-minutes: 20
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
@@ -200,6 +214,15 @@ jobs:
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: runner.environment == 'self-hosted'
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: ./.github/setup-vm-tools
+        if: runner.environment == 'self-hosted'
+        with:
+          homebrew: 'true'
       - uses: Homebrew/actions/setup-homebrew@e99025eb970cfa124b8284a35463d87426917478 # 2026.09.28.1
         with:
           token: ${{ github.token }}
