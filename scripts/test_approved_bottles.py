@@ -280,9 +280,12 @@ class ApprovedBottlesTests(unittest.TestCase):
                     guard.verify_approved(guard.candidate(github, 3, SHA), expected)
         github = FakeGitHub()
         github.run["run_attempt"] = 2
+        github.jobs.append(dict(name="test-bot", id=10, run_attempt=2, status="completed", conclusion="success"))
         github.artifacts[0]["name"] = "bottles_macos-arm64_100_2"
-        with self.assertRaises(guard.CandidateError):
-            guard.verify_approved(guard.candidate(github, 3, SHA), expected)
+        rebuilt = guard.candidate(github, 3, SHA)
+        self.assertEqual(rebuilt["ci_attempt"], 2)
+        with self.assertRaisesRegex(guard.CandidateError, "changed after validation"):
+            guard.verify_approved(rebuilt, expected)
 
     def test_obsolete_completion_event_does_not_select_a_newer_run(self):
         with self.assertRaisesRegex(guard.CandidateError, "newer bottle CI"):
