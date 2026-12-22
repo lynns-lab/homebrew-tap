@@ -152,6 +152,33 @@ class ApprovedBottlesTests(unittest.TestCase):
         with self.assertRaisesRegex(guard.CandidateError,'checks must succeed'):
             guard.candidate(github,3,SHA,current_ci_run=100)
 
+    def test_partial_reruns_keep_the_artifact_of_the_original_test_bot_execution(self):
+        github = FakeGitHub()
+        original = guard.candidate(github, 3, SHA)
+        producer = next(job for job in github.jobs if job["name"] == "test-bot")
+        producer.update(started_at="2026-10-01T00:01:00Z", completed_at="2026-10-01T00:03:00Z")
+        # GitHub gives successful jobs a new ID on each partial rerun but
+        # preserves the execution times and the originally uploaded artifact.
+        for attempt in (2, 3):
+            github.jobs.insert(0, dict(producer, id=10 + attempt, run_attempt=attempt))
+        github.run["run_attempt"] = 3
+        self.assertEqual(guard.candidate(github, 3, SHA), original)
+        github.run.update(event="workflow_dispatch", head_branch="main", status="in_progress",
+                          conclusion=None, display_title=f"Bottle CI for PR 3 at {SHA}")
+        self.assertEqual(guard.candidate(github, 3, SHA, current_ci_run=100), original)
+        github.run.update(status="completed", conclusion="failure")
+        github.jobs.append(dict(name="publish-tested-bottles / pr-pull", id=20, run_attempt=3,
+                                status="completed", conclusion="failure"))
+        self.assertEqual(guard.candidate(github, 3, SHA), original)
+
+        github.run["run_attempt"] = 4
+        github.jobs.append(dict(producer, id=21, run_attempt=4,
+                                started_at="2026-10-01T00:08:00Z", completed_at="2026-10-01T00:10:00Z"))
+        with self.assertRaisesRegex(guard.CandidateError, "uniquely named"):
+            guard.candidate(github, 3, SHA)
+        github.artifacts.append(dict(github.artifacts[0], id=8, name="bottles_macos-arm64_100_4"))
+        self.assertEqual(guard.candidate(github, 3, SHA)["artifact_id"], 8)
+
     def test_standalone_retry_reuses_passed_producers_after_only_publication_failed(self):
         github = FakeGitHub()
         github.run.update(event="workflow_dispatch", head_branch="main", status="completed", conclusion="failure",
