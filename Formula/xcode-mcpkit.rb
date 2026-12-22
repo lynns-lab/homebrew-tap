@@ -5,6 +5,11 @@ class XcodeMcpkit < Formula
   sha256 "44d45ff75ac4045fa5fa5a07b6ef11ec8190538ad7ab6ed8577637f13403907c"
   license "MIT"
 
+  bottle do
+    root_url "https://github.com/lynns-lab/homebrew-tap/releases/download/xcode-mcpkit-0.30.0"
+    sha256 cellar: :any_skip_relocation, arm64_tahoe: "539a7b99ae949b607255c1718362d3a2c4da4304abeff5eb973059c677056254"
+  end
+
   depends_on arch: :arm64
   depends_on macos: :sequoia
 
