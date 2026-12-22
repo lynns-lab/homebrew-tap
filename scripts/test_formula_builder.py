@@ -5,6 +5,16 @@ from formula_builder import builder
 
 
 class FormulaBuilderTests(unittest.TestCase):
+    def test_public_vm_runs_the_tap_and_each_formula_with_the_image_xcode(self):
+        for name in ("xcode-mcpkit", "privateheaderkit", "custom-xcode-build-service", None):
+            with self.subTest(formula=name):
+                files = [dict(filename=f"Formula/{name}.rb", status="modified")] if name else []
+                value = builder(files, public_vm=True)
+                self.assertEqual(value["runner"], "xcode-runnerkit-public")
+                self.assertEqual(value["developer_dir"], "/Applications/Xcode.app/Contents/Developer")
+                self.assertEqual(value["xcode_mcpkit"], "true" if name == "xcode-mcpkit" else "false")
+                self.assertEqual(value["custom_service"], "true" if name == "custom-xcode-build-service" else "false")
+
     def test_xcodemcpkit_uses_xcode_27_and_selects_its_own_installation_checks(self):
         value = builder([dict(filename="Formula/xcode-mcpkit.rb", status="added")])
         self.assertEqual(value["runner"], "xcode-27")
