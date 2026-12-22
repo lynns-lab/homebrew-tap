@@ -177,30 +177,37 @@ def candidate(github, number, head_sha, event_run_id=None, current_ci_run=None):
     retry_failed_publisher = (current_ci_run is None and run["status"] == "completed"
                               and run["conclusion"] == "failure"
                               and dispatched_pull(run) == (number, head_sha))
-    if current_ci_run is not None or retry_failed_publisher:
-        if current_ci_run is not None and (run["id"] != current_ci_run or dispatched_pull(run) != (number, head_sha)):
-            raise CandidateError("In-workflow publication must belong to this canonical native CI run.")
-        # The parent run remains in progress while its final publication job runs.
-        # Require completed producer checks, including the macOS 26 bottle install.
-        jobs = {}
-        for job in github.pages(f"actions/runs/{run['id']}/jobs?filter=all", "jobs"):
-            old = jobs.get(job["name"])
-            if old is None or (job["run_attempt"], job["id"]) > (old["run_attempt"], old["id"]):
-                jobs[job["name"]] = job
+    if current_ci_run is not None and (run["id"] != current_ci_run or dispatched_pull(run) != (number, head_sha)):
+        raise CandidateError("In-workflow publication must belong to this canonical native CI run.")
+    check_producers = current_ci_run is not None or retry_failed_publisher
+    if not check_producers and (run["status"] != "completed" or run["conclusion"] != "success"):
+        raise CandidateError("The latest bottle CI run must finish successfully before publication.")
+    if check_producers or bottle_attempt > 1:
+        history = github.pages(f"actions/runs/{run['id']}/jobs?filter=all", "jobs")
+        history.sort(key=lambda job: (job["run_attempt"], job["id"]))
+        jobs = {job["name"]: job for job in history}
         if retry_failed_publisher:
             failed = [job for job in jobs.values() if job.get('conclusion') in
                       ('failure', 'cancelled', 'timed_out', 'action_required')]
             if not failed or any(not job['name'].startswith('publish-tested-bottles / ') for job in failed):
                 raise CandidateError("Only failed dependent publication can reuse successful bottle CI.")
-        required = ["guard-contracts", "select-builder", "test-bot"]
-        if xcode_mcpkit:
-            required.append("Install the XcodeMCPKit bottle")
+        required = ["test-bot"]
+        if check_producers:
+            required.extend(["guard-contracts", "select-builder"])
+            if xcode_mcpkit:
+                required.append("Install the XcodeMCPKit bottle")
         if any(jobs.get(name, {}).get('status') != 'completed' or
                jobs[name].get('conclusion') != 'success' for name in required):
             raise CandidateError("All bottle producer and installation checks must succeed before publication.")
-        bottle_attempt = jobs["test-bot"]["run_attempt"]
-    elif run["status"] != "completed" or run["conclusion"] != "success":
-        raise CandidateError("The latest bottle CI run must finish successfully before publication.")
+        # Partial reruns copy successful jobs with new IDs and attempt numbers.
+        # Only the original execution uploaded the artifact for that time interval.
+        producer = jobs["test-bot"]
+        bottle_attempt = producer["run_attempt"]
+        if producer.get("started_at") and producer.get("completed_at"):
+            bottle_attempt = next(job["run_attempt"] for job in history
+                                  if job["name"] == "test-bot" and job["conclusion"] == "success"
+                                  and job.get("started_at") == producer["started_at"]
+                                  and job.get("completed_at") == producer["completed_at"])
     if number not in associated_pulls(github, run):
         raise CandidateError("The CI run is not associated with the requested pull request.")
 
