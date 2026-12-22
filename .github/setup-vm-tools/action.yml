@@ -26,5 +26,10 @@ runs:
       shell: bash
       run: |
         xcodebuild -version | grep -Fx 'Xcode 27.3'
-        git clone --filter=blob:none https://github.com/Homebrew/brew.git "$HOME/homebrew"
-        echo "$HOME/homebrew/bin" >> "$GITHUB_PATH"
+        # The guest has no writable /opt/homebrew. Bottle relocation needs a
+        # prefix no longer than /opt/homebrew, including after symlink resolution.
+        image="$RUNNER_TEMP/homebrew.sparseimage"
+        hdiutil create -quiet -type SPARSE -size 64g -fs APFS -volname hb "$image"
+        diskutil image attach --mountOptions nobrowse "$image" | grep -E '/Volumes/hb$'
+        git clone --filter=blob:none https://github.com/Homebrew/brew.git /Volumes/hb/b
+        echo /Volumes/hb/b/bin >> "$GITHUB_PATH"
