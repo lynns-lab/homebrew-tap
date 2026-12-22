@@ -1,43 +1,33 @@
 class XcodeMcpkit < Formula
   desc "Use Xcode build, test, preview, and editing tools through MCP"
-  homepage "https://github.com/lynnswap/XcodeMCPKit"
-  url "https://github.com/lynnswap/XcodeMCPKit/archive/refs/tags/v0.27.3.tar.gz"
-  sha256 "ba04b8be9ba84700078e711f09d3dc71605017645d5e890689b66143cde15188"
+  homepage "https://github.com/lynns-lab/XcodeMCPKit"
+  url "https://github.com/lynns-lab/XcodeMCPKit/releases/download/v0.30.0/xcode-mcpkit-darwin-arm64.tar.gz"
+  sha256 "44d45ff75ac4045fa5fa5a07b6ef11ec8190538ad7ab6ed8577637f13403907c"
   license "MIT"
 
-  bottle do
-    root_url "https://github.com/lynnswap/homebrew-tap/releases/download/xcode-mcpkit-0.27.3"
-    sha256 cellar: :any_skip_relocation, arm64_tahoe: "b1b35750d8eb1f1874c2a734e2234a62dbbfc288e755387b370d26463d61b9c9"
-  end
-
-  depends_on "python@3.14" => [:build, :test]
-  depends_on xcode: ["27.0", :build, :test]
   depends_on arch: :arm64
   depends_on macos: :sequoia
 
   def install
-    system "scripts/build-release.sh", "--version", "v#{version}", "--dist-root", buildpath/"products"
-    libexec.install Dir["products/arm64/bin/*"]
-    bin.install_symlink libexec/"xcode-mcp-proxy-server"
-    pkgshare.install "scripts/smoke-homebrew.py"
-    pkgshare.install "Fixtures/ProxyToolVerifierFixture"
+    libexec.install Dir["libexec/*"]
+    bin.install_symlink libexec/"xcode-mcp-server"
   end
 
   def caveats
     <<~EOS
       Start the server before connecting MCP clients:
-        xcode-mcp-proxy-server
+        xcode-mcp-server
 
       Xcode is required at runtime. Headless tools require Xcode's native service contracts.
       Restart the server after upgrading. If an older standalone installation is on PATH,
-      use the Homebrew executable at #{opt_bin}/xcode-mcp-proxy-server.
+      use the Homebrew executable at #{opt_bin}/xcode-mcp-server.
     EOS
   end
 
   test do
-    assert_equal "v#{version}", shell_output("#{bin}/xcode-mcp-proxy-server --version").strip
-    assert_equal "xcode-mcp-proxy-server --listen 127.0.0.1:0",
-                 shell_output("#{bin}/xcode-mcp-proxy-server --host 127.0.0.1 --port 0 --dry-run").strip
+    assert_equal "v#{version}", shell_output("#{bin}/xcode-mcp-server --version").strip
+    assert_equal "xcode-mcp-server --listen 127.0.0.1:0",
+                 shell_output("#{bin}/xcode-mcp-server --host 127.0.0.1 --port 0 --dry-run").strip
     system "codesign", "--verify", "--deep", "--strict", libexec/"XcodeMCPNativeHost.app"
   end
 end
