@@ -10,11 +10,13 @@ class Privateheaderkit < Formula
     sha256 cellar: :any_skip_relocation, arm64_tahoe: "b164382eb11459fbc789719686664d0948e2c2d23db40241cfec5995720d6b9d"
   end
 
-  depends_on xcode: ["26.4", :build]
+  depends_on xcode: ["27.0", :build]
   depends_on arch: :arm64
-  depends_on macos: :sonoma
+  depends_on macos: :golden_gate
 
   def install
+    # Swift Build runs Clang without the Ruby environment required by Homebrew’s compiler shim.
+    ENV.delete "CC"
     system "scripts/build-release.sh", "--version", "v#{version}",
            "--output-dir", buildpath/"products"
     libexec.install Dir["products/*"]
