@@ -6,8 +6,8 @@ class Privateheaderkit < Formula
   license "MIT"
 
   bottle do
-    root_url "https://github.com/lynns-lab/homebrew-tap/releases/download/privateheaderkit-0.8.2"
-    sha256 cellar: :any_skip_relocation, arm64_tahoe: "b164382eb11459fbc789719686664d0948e2c2d23db40241cfec5995720d6b9d"
+    root_url "https://github.com/lynns-lab/homebrew-tap/releases/download/privateheaderkit-0.9.0"
+    sha256 cellar: :any_skip_relocation, arm64_golden_gate: "f9ac9e30a8dedbfc7375e3ba0bc2f5c7ecb00e7132239898ec58f5254c93b59f"
   end
 
   depends_on xcode: ["27.0", :build]
