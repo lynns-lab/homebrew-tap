@@ -1,8 +1,8 @@
 class Privateheaderkit < Formula
   desc "Generate searchable private headers and symbol lists for Apple platforms"
   homepage "https://github.com/lynns-lab/PrivateHeaderKit"
-  url "https://github.com/lynns-lab/PrivateHeaderKit/archive/refs/tags/v0.8.2.tar.gz"
-  sha256 "b169e3a11f1b691c26f3db5ee9655624f4ef63d9babc09e9722f91e8f18337cb"
+  url "https://github.com/lynns-lab/PrivateHeaderKit/archive/refs/tags/v0.9.0.tar.gz"
+  sha256 "db4101f14c3882e6b3f154e244502fb461a37d951947b9c4eda0e99632681577"
   license "MIT"
 
   bottle do
