@@ -1,8 +1,8 @@
 class Privateheaderkit < Formula
   desc "Generate searchable private headers and symbol lists for Apple platforms"
   homepage "https://github.com/lynns-lab/PrivateHeaderKit"
-  url "https://github.com/lynns-lab/PrivateHeaderKit/archive/refs/tags/v0.8.2.tar.gz"
-  sha256 "b169e3a11f1b691c26f3db5ee9655624f4ef63d9babc09e9722f91e8f18337cb"
+  url "https://github.com/lynns-lab/PrivateHeaderKit/archive/refs/tags/v0.9.0.tar.gz"
+  sha256 "db4101f14c3882e6b3f154e244502fb461a37d951947b9c4eda0e99632681577"
   license "MIT"
 
   bottle do
@@ -10,11 +10,13 @@ class Privateheaderkit < Formula
     sha256 cellar: :any_skip_relocation, arm64_tahoe: "b164382eb11459fbc789719686664d0948e2c2d23db40241cfec5995720d6b9d"
   end
 
-  depends_on xcode: ["26.4", :build]
+  depends_on xcode: ["27.0", :build]
   depends_on arch: :arm64
-  depends_on macos: :sonoma
+  depends_on macos: :golden_gate
 
   def install
+    # Swift Build runs Clang without the Ruby environment required by Homebrew’s compiler shim.
+    ENV.delete "CC"
     system "scripts/build-release.sh", "--version", "v#{version}",
            "--output-dir", buildpath/"products"
     libexec.install Dir["products/*"]
